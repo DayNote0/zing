@@ -45,3 +45,5 @@ output/
 *.apk
 .env
 .env.local
+
+tools/
