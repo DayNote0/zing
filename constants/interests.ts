@@ -1,0 +1,17 @@
+export const INTEREST_OPTIONS = [
+  'Music',
+  'Languages',
+  'Gaming',
+  'Travel',
+  'Coffee',
+  'Fitness',
+  'Art',
+  'Movies',
+  'Cooking',
+  'Tech',
+  'Indie Music',
+  'Language Exchange',
+  'Film Photography',
+  'Specialty Coffee',
+  'Solo Travel',
+] as const;

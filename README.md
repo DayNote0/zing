@@ -1,26 +1,35 @@
 # Azara
 
-Azar-style random video match + friends chat (message, photo, voice, video).
+Azar-style random video match + friends (chat, photo, voice, video).
 
 ## Stack
 
-- Expo Router (development build for WebRTC)
-- Convex (`eyzen-tech` / `azara`)
-- Email + password auth
+- Expo Router + local Android (`expo-dev-client`, WebRTC)
+- Convex (`eyzen-tech` / `azara`) — email + password auth
 - P2P WebRTC signaling via Convex
 
-## Setup
+## Dev
 
-```bash
+```powershell
 npm install
 npx convex dev
-npx expo start
+npx expo start --dev-client
 ```
 
-Video/voice needs a native WebRTC build later (not Expo Go). Auth, match queue, friends, chat and photos work with:
+## Manuel APK (EAS yok)
 
-```bash
-npx expo start
+Hepsi proje icinde. APK sadece `output/` altina gider.
+
+```powershell
+npm run prebuild       # android yoksa
+npm run apk:debug      # -> output\Azara-debug.apk
+npm run apk:release    # -> output\Azara-release.apk
 ```
 
-Dashboard: https://dashboard.convex.dev/t/eyzen-tech/azara
+Telefona yukle; PC'de `npm start` (dev-client), ayni Wi-Fi.
+
+## Notlar
+
+- `newArchEnabled=false` + `arm64-v8a`; CMake `CMAKE_OBJECT_PATH_MAX` (Windows)
+- Camera / mic / photos: `app.json` + `AndroidManifest`
+- Convex: https://dashboard.convex.dev/t/eyzen-tech/azara

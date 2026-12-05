@@ -60,3 +60,10 @@ export function genderMatches(
   if (lookingFor === 'any') return true;
   return lookingFor === gender;
 }
+
+export const STARTER_COINS = 100;
+
+export function coinBalance(profile: { coins?: number } | null) {
+  if (!profile) return 0;
+  return profile.coins ?? STARTER_COINS;
+}

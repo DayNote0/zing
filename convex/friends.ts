@@ -1,3 +1,4 @@
+import { getAuthUserId } from '@convex-dev/auth/server';
 import { v } from 'convex/values';
 import { mutation, query } from './_generated/server';
 import {
@@ -95,7 +96,8 @@ export const respondRequest = mutation({
 export const listFriends = query({
   args: {},
   handler: async (ctx) => {
-    const me = await requireUserId(ctx);
+    const me = await getAuthUserId(ctx);
+    if (!me) return [];
     const asA = await ctx.db
       .query('friendships')
       .withIndex('by_userA', (q) => q.eq('userAId', me))
@@ -114,6 +116,23 @@ export const listFriends = query({
       const avatarUrl = profile.avatarStorageId
         ? await ctx.storage.getUrl(profile.avatarStorageId)
         : null;
+      const conversation = await ctx.db.get(row.conversationId);
+      let unreadCount = 0;
+      if (
+        conversation?.lastMessageAt &&
+        conversation.lastMessageSenderId &&
+        conversation.lastMessageSenderId !== me
+      ) {
+        const read = await ctx.db
+          .query('conversationReads')
+          .withIndex('by_user_conversation', (q) =>
+            q.eq('userId', me).eq('conversationId', row.conversationId),
+          )
+          .unique();
+        if (!read || conversation.lastMessageAt > read.lastReadAt) {
+          unreadCount = 1;
+        }
+      }
       result.push({
         friendshipId: row._id,
         conversationId: row.conversationId,
@@ -121,9 +140,78 @@ export const listFriends = query({
         displayName: profile.displayName,
         online: profile.online,
         avatarUrl,
+        lastMessagePreview: conversation?.lastMessagePreview,
+        lastMessageAt: conversation?.lastMessageAt,
+        unreadCount,
       });
     }
-    return result.sort((a, b) => a.displayName.localeCompare(b.displayName));
+    return result.sort(
+      (a, b) =>
+        (b.unreadCount ?? 0) - (a.unreadCount ?? 0) ||
+        (b.lastMessageAt ?? 0) - (a.lastMessageAt ?? 0) ||
+        a.displayName.localeCompare(b.displayName),
+    );
+  },
+});
+
+/** Open (or create) a DM with any user so Online → chat works. */
+export const openDirectChat = mutation({
+  args: { userId: v.id('users') },
+  handler: async (ctx, args) => {
+    const me = await requireUserId(ctx);
+    if (me === args.userId) throw new Error('Cannot message yourself');
+    if (await areBlocked(ctx, me, args.userId)) {
+      throw new Error('Cannot message this user');
+    }
+
+    const existing = await getFriendship(ctx, me, args.userId);
+    if (existing) {
+      return { conversationId: existing.conversationId };
+    }
+
+    const conversationId = await ctx.db.insert('conversations', {
+      participantIds: [me, args.userId],
+      lastMessageAt: Date.now(),
+      lastMessagePreview: 'Say hi',
+    });
+    const [userAId, userBId] = orderedPair(me, args.userId);
+    await ctx.db.insert('friendships', {
+      userAId,
+      userBId,
+      conversationId,
+    });
+    return { conversationId };
+  },
+});
+
+export const statusWithUser = query({
+  args: { userId: v.id('users') },
+  handler: async (ctx, args) => {
+    const me = await requireUserId(ctx);
+    if (me === args.userId) return { status: 'self' as const };
+
+    const friendship = await getFriendship(ctx, me, args.userId);
+    if (friendship) return { status: 'friends' as const };
+
+    const outgoing = await ctx.db
+      .query('friendRequests')
+      .withIndex('by_pair', (q) =>
+        q.eq('fromUserId', me).eq('toUserId', args.userId),
+      )
+      .unique();
+    if (outgoing?.status === 'pending') return { status: 'pending_out' as const };
+
+    const incoming = await ctx.db
+      .query('friendRequests')
+      .withIndex('by_pair', (q) =>
+        q.eq('fromUserId', args.userId).eq('toUserId', me),
+      )
+      .unique();
+    if (incoming?.status === 'pending') {
+      return { status: 'pending_in' as const, requestId: incoming._id };
+    }
+
+    return { status: 'none' as const };
   },
 });
 

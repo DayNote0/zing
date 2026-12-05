@@ -1,136 +1,210 @@
-import { useMutation, useQuery } from 'convex/react';
+import { Ionicons } from '@expo/vector-icons';
+import { useConvexAuth, useQuery } from 'convex/react';
 import { useRouter } from 'expo-router';
-import { Alert, FlatList, Pressable, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import {
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Avatar } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
-import { Avatar, Button, Screen, Subtitle, Title } from '@/components/ui';
-import { colors, spacing } from '@/constants/theme';
+import { colors, fonts, spacing } from '@/constants/theme';
+import { useT } from '@/lib/i18n';
 
-export default function FriendsScreen() {
-  const friends = useQuery(api.friends.listFriends);
-  const requests = useQuery(api.friends.listIncomingRequests);
-  const incomingCalls = useQuery(api.calls.incomingFriendCalls);
-  const respond = useMutation(api.friends.respondRequest);
-  const startCall = useMutation(api.calls.startFriendCall);
-  const acceptCall = useMutation(api.calls.acceptCall);
+function formatTime(ts?: number) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) {
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+  return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+}
+
+export default function MessagesScreen() {
+  const t = useT();
+  const { isAuthenticated } = useConvexAuth();
+  const friends = useQuery(api.friends.listFriends, isAuthenticated ? {} : 'skip');
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const [query, setQuery] = useState('');
 
-  const onCall = async (friendUserId: Id<'users'>, mode: 'video' | 'audio') => {
-    try {
-      const callSessionId = await startCall({ friendUserId, mode });
-      router.push(`/call/${callSessionId}`);
-    } catch (e: any) {
-      Alert.alert('Call failed', e?.message ?? 'Try again');
-    }
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return friends ?? [];
+    return (friends ?? []).filter((f) => f.displayName.toLowerCase().includes(q));
+  }, [friends, query]);
+
+  const openChat = (conversationId: Id<'conversations'>) => {
+    router.push(`/chat/${conversationId}`);
   };
 
   return (
-    <Screen style={{ paddingTop: spacing.md }}>
-      <Title>Friends</Title>
-      <Subtitle>Message, send photos, and start voice or video calls.</Subtitle>
+    <View style={[styles.root, { paddingTop: insets.top + 8 }]}>
+      <Text style={styles.title}>{t('messages.title')}</Text>
 
-      {(incomingCalls?.length ?? 0) > 0 && (
-        <View style={{ marginBottom: spacing.md }}>
-          {incomingCalls!.map((call) => (
-            <View
-              key={call._id}
-              style={{
-                backgroundColor: colors.matchDim,
-                borderRadius: 16,
-                padding: 16,
-                marginBottom: 8,
-              }}
-            >
-              <Text style={{ color: colors.text, fontWeight: '600', marginBottom: 8 }}>
-                Incoming {call.mode} call
-              </Text>
-              <Button
-                title="Accept"
-                variant="match"
-                onPress={async () => {
-                  await acceptCall({ callSessionId: call._id });
-                  router.push(`/call/${call._id}`);
-                }}
-              />
-            </View>
-          ))}
-        </View>
-      )}
-
-      {(requests?.length ?? 0) > 0 && (
-        <View style={{ marginBottom: spacing.lg }}>
-          <Text style={{ color: colors.text, fontWeight: '600', marginBottom: 8 }}>Requests</Text>
-          {requests!.map((r) => (
-            <View
-              key={r.requestId}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                marginBottom: 12,
-                gap: 12,
-              }}
-            >
-              <Avatar name={r.displayName} uri={r.avatarUrl} />
-              <View style={{ flex: 1 }}>
-                <Text style={{ color: colors.text, fontWeight: '600' }}>{r.displayName}</Text>
-              </View>
-              <Pressable
-                onPress={() => respond({ requestId: r.requestId, accept: true })}
-                style={{ padding: 8 }}
-              >
-                <Text style={{ color: colors.accent, fontWeight: '700' }}>Accept</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => respond({ requestId: r.requestId, accept: false })}
-                style={{ padding: 8 }}
-              >
-                <Text style={{ color: colors.danger, fontWeight: '700' }}>Decline</Text>
-              </Pressable>
-            </View>
-          ))}
-        </View>
-      )}
+      <View style={styles.searchWrap}>
+        <Ionicons name="search" size={18} color={colors.muted} />
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t('messages.search')}
+          placeholderTextColor={colors.muted}
+          style={styles.searchInput}
+        />
+      </View>
 
       <FlatList
-        data={friends ?? []}
+        data={filtered}
         keyExtractor={(item) => item.friendshipId}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 100, paddingTop: spacing.sm }}
+        showsVerticalScrollIndicator={false}
         ListEmptyComponent={
-          <Text style={{ color: colors.muted, marginTop: 24 }}>
-            No friends yet. Add someone after a match.
-          </Text>
+          <View style={styles.emptyCard}>
+            <Ionicons name="chatbubbles-outline" size={32} color={colors.muted} />
+            <Text style={styles.emptyTitle}>{t('messages.emptyTitle')}</Text>
+            <Text style={styles.emptySub}>{t('messages.emptySub')}</Text>
+          </View>
         }
         renderItem={({ item }) => (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              paddingVertical: 12,
-              borderBottomWidth: 1,
-              borderBottomColor: colors.border,
-              gap: 12,
-            }}
-          >
-            <Avatar name={item.displayName} uri={item.avatarUrl} />
-            <Pressable
-              style={{ flex: 1 }}
-              onPress={() => router.push(`/chat/${item.conversationId}`)}
-            >
-              <Text style={{ color: colors.text, fontWeight: '600', fontSize: 16 }}>
-                {item.displayName}
-              </Text>
-              <Text style={{ color: item.online ? colors.online : colors.muted, fontSize: 13 }}>
-                {item.online ? 'Online' : 'Offline'}
-              </Text>
-            </Pressable>
-            <Pressable onPress={() => onCall(item.friendId, 'audio')} style={{ padding: 8 }}>
-              <Text style={{ color: colors.accent }}>Audio</Text>
-            </Pressable>
-            <Pressable onPress={() => onCall(item.friendId, 'video')} style={{ padding: 8 }}>
-              <Text style={{ color: colors.match }}>Video</Text>
-            </Pressable>
-          </View>
+          <Pressable onPress={() => openChat(item.conversationId)} style={styles.row}>
+            <Avatar name={item.displayName} uri={item.avatarUrl} online={item.online} />
+            <View style={styles.rowBody}>
+              <View style={styles.rowTop}>
+                <Text
+                  style={[styles.rowName, item.unreadCount ? styles.rowNameUnread : null]}
+                  numberOfLines={1}
+                >
+                  {item.displayName}
+                </Text>
+                <Text style={styles.rowTime}>{formatTime(item.lastMessageAt)}</Text>
+              </View>
+              <View style={styles.rowBottom}>
+                <Text
+                  style={[styles.rowPreview, item.unreadCount ? styles.rowPreviewUnread : null]}
+                  numberOfLines={1}
+                >
+                  {item.lastMessagePreview ??
+                    (item.online ? t('common.onlineNow') : t('common.sayHi'))}
+                </Text>
+                {item.unreadCount > 0 ? (
+                  <View style={styles.unreadBadge}>
+                    <Text style={styles.unreadBadgeText}>{item.unreadCount}</Text>
+                  </View>
+                ) : null}
+              </View>
+            </View>
+          </Pressable>
         )}
       />
-    </Screen>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: colors.bg,
+    paddingHorizontal: spacing.page,
+  },
+  title: {
+    fontFamily: fonts.headline,
+    fontSize: 28,
+    color: colors.text,
+    marginBottom: spacing.md,
+  },
+  searchWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 0,
+    paddingVertical: 10,
+    marginBottom: spacing.lg,
+  },
+  searchInput: {
+    flex: 1,
+    fontFamily: fonts.body,
+    fontSize: 16,
+    color: colors.text,
+    paddingVertical: 0,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  rowBody: { flex: 1 },
+  rowTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 4,
+  },
+  rowName: {
+    flex: 1,
+    fontFamily: fonts.title,
+    fontSize: 16,
+    color: colors.text,
+  },
+  rowTime: {
+    fontFamily: fonts.body,
+    fontSize: 11,
+    color: colors.muted,
+  },
+  rowBottom: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  rowPreview: {
+    flex: 1,
+    fontFamily: fonts.body,
+    fontSize: 14,
+    color: colors.muted,
+  },
+  rowPreviewUnread: {
+    color: colors.text,
+    fontFamily: fonts.title,
+  },
+  rowNameUnread: {
+    fontFamily: fonts.headline,
+  },
+  unreadBadge: {
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+  },
+  unreadBadgeText: {
+    color: colors.onPrimary,
+    fontFamily: fonts.mono,
+    fontSize: 11,
+  },
+  emptyCard: {
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.xl,
+  },
+  emptyTitle: {
+    fontFamily: fonts.title,
+    fontSize: 17,
+    color: colors.text,
+  },
+  emptySub: {
+    fontFamily: fonts.body,
+    fontSize: 14,
+    color: colors.muted,
+    textAlign: 'center',
+  },
+});

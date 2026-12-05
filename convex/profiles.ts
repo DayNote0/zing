@@ -1,7 +1,18 @@
 import { getAuthUserId } from '@convex-dev/auth/server';
 import { v } from 'convex/values';
 import { mutation, query } from './_generated/server';
-import { getProfileByUserId, requireUserId } from './lib';
+import { areBlocked, getProfileByUserId, requireUserId } from './lib';
+
+function shuffleWithSeed<T>(items: T[], seed: number): T[] {
+  const arr = [...items];
+  let s = seed >>> 0;
+  for (let i = arr.length - 1; i > 0; i--) {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    const j = s % (i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
 
 export const me = query({
   args: {},
@@ -9,11 +20,16 @@ export const me = query({
     const userId = await getAuthUserId(ctx);
     if (!userId) return null;
     const profile = await getProfileByUserId(ctx, userId);
-    if (!profile) return { userId, profile: null, avatarUrl: null };
+    if (!profile) return { userId, profile: null, avatarUrl: null, coins: 0 };
     const avatarUrl = profile.avatarStorageId
       ? await ctx.storage.getUrl(profile.avatarStorageId)
       : null;
-    return { userId, profile, avatarUrl };
+    return {
+      userId,
+      profile,
+      avatarUrl,
+      coins: profile.coins ?? 100,
+    };
   },
 });
 
@@ -36,7 +52,9 @@ export const upsert = mutation({
     gender: v.union(v.literal('male'), v.literal('female'), v.literal('other')),
     birthYear: v.number(),
     bio: v.optional(v.string()),
+    interests: v.optional(v.array(v.string())),
     lookingFor: v.union(v.literal('any'), v.literal('male'), v.literal('female')),
+    country: v.optional(v.string()),
     avatarStorageId: v.optional(v.id('_storage')),
   },
   handler: async (ctx, args) => {
@@ -49,7 +67,9 @@ export const upsert = mutation({
         gender: args.gender,
         birthYear: args.birthYear,
         bio: args.bio?.trim(),
+        interests: args.interests ?? existing.interests,
         lookingFor: args.lookingFor,
+        country: args.country ?? existing.country,
         avatarStorageId: args.avatarStorageId ?? existing.avatarStorageId,
         online: true,
         lastSeenAt: now,
@@ -62,11 +82,69 @@ export const upsert = mutation({
       gender: args.gender,
       birthYear: args.birthYear,
       bio: args.bio?.trim(),
+      interests: args.interests,
       lookingFor: args.lookingFor,
+      country: args.country ?? 'TR',
+      coins: 100,
       avatarStorageId: args.avatarStorageId,
       online: true,
       lastSeenAt: now,
     });
+  },
+});
+
+export const liveOnlineCount = query({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return 0;
+    const online = await ctx.db
+      .query('profiles')
+      .withIndex('by_online', (q) => q.eq('online', true))
+      .collect();
+    return online.length;
+  },
+});
+
+/** Up to 50 online users, reshuffled by seed (bump on tab focus). */
+export const listOnline = query({
+  args: {
+    seed: v.number(),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const me = await getAuthUserId(ctx);
+    if (!me) return [];
+    const limit = Math.min(Math.max(args.limit ?? 50, 1), 50);
+    const online = await ctx.db
+      .query('profiles')
+      .withIndex('by_online', (q) => q.eq('online', true))
+      .collect();
+
+    const candidates = [];
+    for (const profile of online) {
+      if (profile.userId === me) continue;
+      if (await areBlocked(ctx, me, profile.userId)) continue;
+      candidates.push(profile);
+    }
+
+    const shuffled = shuffleWithSeed(candidates, args.seed).slice(0, limit);
+    const result = [];
+    for (const profile of shuffled) {
+      const avatarUrl = profile.avatarStorageId
+        ? await ctx.storage.getUrl(profile.avatarStorageId)
+        : null;
+      result.push({
+        userId: profile.userId,
+        displayName: profile.displayName,
+        gender: profile.gender,
+        country: profile.country,
+        interests: profile.interests ?? [],
+        avatarUrl,
+        lastSeenAt: profile.lastSeenAt,
+      });
+    }
+    return result;
   },
 });
 
@@ -88,6 +166,40 @@ export const generateAvatarUploadUrl = mutation({
   handler: async (ctx) => {
     await requireUserId(ctx);
     return await ctx.storage.generateUploadUrl();
+  },
+});
+
+export const reportUser = mutation({
+  args: {
+    userId: v.id('users'),
+    reason: v.string(),
+    sessionId: v.optional(v.string()),
+    alsoBlock: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
+    const me = await requireUserId(ctx);
+    if (me === args.userId) throw new Error('Cannot report yourself');
+    const reason = args.reason.trim();
+    if (!reason) throw new Error('Pick a reason');
+
+    await ctx.db.insert('reports', {
+      reporterId: me,
+      reportedId: args.userId,
+      reason,
+      sessionId: args.sessionId,
+    });
+
+    if (args.alsoBlock) {
+      const existing = await ctx.db
+        .query('blocks')
+        .withIndex('by_pair', (q) => q.eq('blockerId', me).eq('blockedId', args.userId))
+        .unique();
+      if (!existing) {
+        await ctx.db.insert('blocks', { blockerId: me, blockedId: args.userId });
+      }
+    }
+
+    return { ok: true as const };
   },
 });
 

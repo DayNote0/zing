@@ -2,18 +2,25 @@ import { v } from 'convex/values';
 import { mutation, query } from './_generated/server';
 import { areBlocked, getFriendship, requireUserId } from './lib';
 
+// STUN for same-LAN / easy NAT. For carrier NAT set ICE_SERVERS_JSON with a real TURN.
+const DEFAULT_ICE_SERVERS = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun1.l.google.com:19302' },
+  { urls: 'stun:stun2.l.google.com:19302' },
+  { urls: 'stun:stun.cloudflare.com:3478' },
+];
+
 export const getIceServers = query({
   args: {},
   handler: async (ctx) => {
     await requireUserId(ctx);
     const raw = process.env.ICE_SERVERS_JSON;
-    if (!raw) {
-      return [{ urls: 'stun:stun.l.google.com:19302' }];
-    }
+    if (!raw) return DEFAULT_ICE_SERVERS;
     try {
-      return JSON.parse(raw);
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) && parsed.length > 0 ? parsed : DEFAULT_ICE_SERVERS;
     } catch {
-      return [{ urls: 'stun:stun.l.google.com:19302' }];
+      return DEFAULT_ICE_SERVERS;
     }
   },
 });
@@ -93,10 +100,12 @@ export const sendSignal = mutation({
   args: {
     callSessionId: v.id('callSessions'),
     type: v.union(
+      v.literal('ready'),
       v.literal('offer'),
       v.literal('answer'),
       v.literal('ice'),
       v.literal('hangup'),
+      v.literal('media'),
     ),
     payload: v.string(),
   },

@@ -7,19 +7,56 @@ import {
   TextInput,
   View,
   ViewStyle,
+  TextStyle,
 } from 'react-native';
-import { colors, radii, spacing } from '@/constants/theme';
+import { colors, fonts, radii, spacing } from '@/constants/theme';
 
-export function Screen({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
-  return <View style={[styles.screen, style]}>{children}</View>;
+export function Screen({
+  children,
+  style,
+  padded = true,
+}: {
+  children: React.ReactNode;
+  style?: ViewStyle;
+  padded?: boolean;
+}) {
+  return (
+    <View style={[styles.screen, padded && styles.padded, style]}>{children}</View>
+  );
 }
 
-export function Title({ children }: { children: React.ReactNode }) {
-  return <Text style={styles.title}>{children}</Text>;
+/** Stacked camera mark (icon above wordmark) — app logo */
+export function BrandMark({ size = 56 }: { size?: number }) {
+  return (
+    <Image
+      source={require('../assets/brand/zing-mark.png')}
+      style={{ width: size, height: size }}
+      resizeMode="contain"
+    />
+  );
 }
 
-export function Subtitle({ children }: { children: React.ReactNode }) {
-  return <Text style={styles.subtitle}>{children}</Text>;
+/** Horizontal video logo (mark + zing text) */
+export function BrandWordmark({ height = 36 }: { height?: number }) {
+  return (
+    <Image
+      source={require('../assets/brand/zing-wordmark.png')}
+      style={{ height, width: height * 3.2 }}
+      resizeMode="contain"
+    />
+  );
+}
+
+export function Title({ children, style }: { children: React.ReactNode; style?: TextStyle }) {
+  return <Text style={[styles.title, style]}>{children}</Text>;
+}
+
+export function Headline({ children, style }: { children: React.ReactNode; style?: TextStyle }) {
+  return <Text style={[styles.headline, style]}>{children}</Text>;
+}
+
+export function Subtitle({ children, style }: { children: React.ReactNode; style?: TextStyle }) {
+  return <Text style={[styles.subtitle, style]}>{children}</Text>;
 }
 
 export function Field({
@@ -62,35 +99,47 @@ export function Button({
   variant = 'primary',
   disabled,
   loading,
+  icon,
 }: {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'danger' | 'match';
+  variant?: 'primary' | 'secondary' | 'danger' | 'match' | 'ghost';
   disabled?: boolean;
   loading?: boolean;
+  icon?: React.ReactNode;
 }) {
   const bg =
-    variant === 'primary'
-      ? colors.accent
-      : variant === 'match'
-        ? colors.match
-        : variant === 'danger'
-          ? colors.danger
-          : colors.surfaceElevated;
-  const textColor = variant === 'secondary' ? colors.text : '#0B1020';
+    variant === 'primary' || variant === 'match'
+      ? colors.primary
+      : variant === 'danger'
+        ? colors.error
+        : variant === 'ghost' || variant === 'secondary'
+          ? 'transparent'
+          : colors.bg;
+  const textColor =
+    variant === 'primary' || variant === 'match' || variant === 'danger'
+      ? colors.onPrimary
+      : colors.text;
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled || loading}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: bg, opacity: disabled || loading ? 0.5 : pressed ? 0.85 : 1 },
+        {
+          backgroundColor: bg,
+          opacity: disabled || loading ? 0.5 : pressed ? 0.9 : 1,
+          transform: [{ scale: pressed ? 0.97 : 1 }],
+        },
       ]}
     >
       {loading ? (
         <ActivityIndicator color={textColor} />
       ) : (
-        <Text style={[styles.buttonText, { color: textColor }]}>{title}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {icon}
+          <Text style={[styles.buttonText, { color: textColor }]}>{title}</Text>
+        </View>
       )}
     </Pressable>
   );
@@ -100,56 +149,130 @@ export function Chip({
   label,
   selected,
   onPress,
+  icon,
 }: {
   label: string;
   selected?: boolean;
   onPress: () => void;
+  icon?: React.ReactNode;
 }) {
   return (
     <Pressable
       onPress={onPress}
       style={[
         styles.chip,
-        selected && { backgroundColor: colors.accentDim, borderColor: colors.accent },
+        selected && {
+          backgroundColor: colors.secondary,
+          borderColor: colors.secondary,
+        },
       ]}
     >
-      <Text style={[styles.chipText, selected && { color: colors.accent }]}>{label}</Text>
+      {icon}
+      <Text style={[styles.chipText, selected && { color: colors.onSecondary, fontFamily: fonts.label }]}>
+        {label}
+      </Text>
     </Pressable>
   );
+}
+
+export function Card({
+  children,
+  style,
+}: {
+  children: React.ReactNode;
+  style?: ViewStyle;
+}) {
+  return <View style={[styles.card, style]}>{children}</View>;
 }
 
 export function Avatar({
   name,
   uri,
   size = 48,
+  online,
 }: {
   name: string;
   uri?: string | null;
   size?: number;
+  online?: boolean;
 }) {
   const initial = (name || '?').trim().charAt(0).toUpperCase();
   return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size / 2,
-        backgroundColor: colors.surfaceElevated,
-        alignItems: 'center',
-        justifyContent: 'center',
-        overflow: 'hidden',
-        borderWidth: 1,
-        borderColor: colors.border,
+    <View style={{ width: size, height: size }}>
+      <View
+        style={{
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: colors.surfaceContainer,
+          alignItems: 'center',
+          justifyContent: 'center',
+          overflow: 'hidden',
       }}
     >
       {uri ? (
         <Image source={{ uri }} style={{ width: size, height: size }} />
       ) : (
-        <Text style={{ color: colors.text, fontSize: size * 0.4, fontWeight: '600' }}>
+        <Text style={{ color: colors.text, fontSize: size * 0.4, fontFamily: fonts.title }}>
           {initial}
         </Text>
       )}
     </View>
+      {online ? (
+        <View
+          style={{
+            position: 'absolute',
+            right: 0,
+            bottom: 0,
+            width: size * 0.28,
+            height: size * 0.28,
+            borderRadius: 99,
+            backgroundColor: colors.tertiary,
+            borderWidth: 2,
+            borderColor: colors.card,
+          }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+export function CoinPill({
+  coins,
+  onPress,
+  light,
+}: {
+  coins: number | string;
+  onPress?: () => void;
+  light?: boolean;
+}) {
+  const textColor = light ? '#FFFFFF' : colors.text;
+  return (
+    <Pressable onPress={onPress} style={styles.coinPill} hitSlop={10}>
+      <Text style={{ fontSize: 14 }}>🪙</Text>
+      <Text style={[styles.coinText, { color: textColor }]}>{coins}</Text>
+      {onPress ? <Text style={{ color: light ? '#FFE08A' : colors.primary, fontSize: 14 }}>＋</Text> : null}
+    </Pressable>
+  );
+}
+
+export function IconButton({
+  onPress,
+  children,
+  accessibilityLabel,
+}: {
+  onPress: () => void;
+  children: React.ReactNode;
+  accessibilityLabel?: string;
+}) {
+  return (
+    <Pressable
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      style={({ pressed }) => [styles.iconBtn, { opacity: pressed ? 0.85 : 1 }]}
+    >
+      {children}
+    </Pressable>
   );
 }
 
@@ -157,62 +280,100 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.bg,
-    paddingHorizontal: spacing.lg,
+  },
+  padded: {
+    paddingHorizontal: spacing.page,
     paddingTop: spacing.xl,
   },
   title: {
     color: colors.text,
-    fontSize: 28,
-    fontWeight: '600',
+    fontSize: 32,
+    lineHeight: 36,
+    fontFamily: fonts.display,
     marginBottom: spacing.sm,
+  },
+  headline: {
+    color: colors.text,
+    fontSize: 22,
+    lineHeight: 28,
+    fontFamily: fonts.headline,
   },
   subtitle: {
     color: colors.muted,
     fontSize: 16,
-    lineHeight: 22,
-    marginBottom: spacing.lg,
+    lineHeight: 24,
+    fontFamily: fonts.body,
+    marginBottom: spacing.xl,
   },
-  fieldWrap: { marginBottom: spacing.md },
+  fieldWrap: { marginBottom: spacing.lg },
   label: {
     color: colors.muted,
-    fontSize: 13,
+    fontSize: 12,
+    fontFamily: fonts.label,
     marginBottom: spacing.sm,
   },
   input: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.card,
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.outlineVariant,
     color: colors.text,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.lg,
     paddingVertical: 14,
     fontSize: 16,
+    fontFamily: fonts.body,
   },
   button: {
-    minHeight: 52,
+    minHeight: 54,
     borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.xl,
     marginTop: spacing.sm,
   },
   buttonText: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 14,
+    fontFamily: fonts.label,
   },
   chip: {
     borderRadius: radii.pill,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.outlineVariant,
     paddingHorizontal: 14,
     paddingVertical: 10,
     marginRight: 8,
     marginBottom: 8,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.card,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   chipText: {
-    color: colors.muted,
-    fontSize: 14,
-    fontWeight: '600',
+    color: colors.text,
+    fontSize: 12,
+    fontFamily: fonts.label,
+  },
+  card: {
+    backgroundColor: 'transparent',
+    padding: 0,
+  },
+  coinPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 4,
+    paddingVertical: 4,
+  },
+  coinText: {
+    color: colors.text,
+    fontFamily: fonts.mono,
+    fontSize: 13,
+  },
+  iconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

@@ -11,8 +11,11 @@ export default defineSchema({
     gender: v.union(v.literal('male'), v.literal('female'), v.literal('other')),
     birthYear: v.number(),
     bio: v.optional(v.string()),
+    interests: v.optional(v.array(v.string())),
     avatarStorageId: v.optional(v.id('_storage')),
     lookingFor: v.union(v.literal('any'), v.literal('male'), v.literal('female')),
+    country: v.optional(v.string()),
+    coins: v.optional(v.number()),
     online: v.boolean(),
     lastSeenAt: v.number(),
   })
@@ -59,7 +62,14 @@ export default defineSchema({
     participantIds: v.array(v.id('users')),
     lastMessageAt: v.number(),
     lastMessagePreview: v.optional(v.string()),
+    lastMessageSenderId: v.optional(v.id('users')),
   }).index('by_lastMessageAt', ['lastMessageAt']),
+
+  conversationReads: defineTable({
+    conversationId: v.id('conversations'),
+    userId: v.id('users'),
+    lastReadAt: v.number(),
+  }).index('by_user_conversation', ['userId', 'conversationId']),
 
   messages: defineTable({
     conversationId: v.id('conversations'),
@@ -73,6 +83,9 @@ export default defineSchema({
     userId: v.id('users'),
     gender: v.union(v.literal('male'), v.literal('female'), v.literal('other')),
     lookingFor: v.union(v.literal('any'), v.literal('male'), v.literal('female')),
+    country: v.optional(v.string()),
+    countryFilter: v.optional(v.string()),
+    mode: v.optional(v.union(v.literal('video'), v.literal('audio'))),
     joinedAt: v.number(),
   })
     .index('by_userId', ['userId'])
@@ -108,11 +121,21 @@ export default defineSchema({
     fromUserId: v.id('users'),
     toUserId: v.id('users'),
     type: v.union(
+      v.literal('ready'),
       v.literal('offer'),
       v.literal('answer'),
       v.literal('ice'),
       v.literal('hangup'),
+      v.literal('media'),
     ),
     payload: v.string(),
   }).index('by_call_to', ['callSessionId', 'toUserId']),
+
+  coinLedger: defineTable({
+    userId: v.id('users'),
+    delta: v.number(),
+    reason: v.string(),
+    meta: v.optional(v.string()),
+    createdAt: v.number(),
+  }).index('by_user', ['userId']),
 });

@@ -10,6 +10,7 @@
 
 import type * as auth from "../auth.js";
 import type * as calls from "../calls.js";
+import type * as coins from "../coins.js";
 import type * as friends from "../friends.js";
 import type * as http from "../http.js";
 import type * as lib from "../lib.js";
@@ -26,6 +27,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   calls: typeof calls;
+  coins: typeof coins;
   friends: typeof friends;
   http: typeof http;
   lib: typeof lib;

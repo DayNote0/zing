@@ -1,30 +1,29 @@
 {
   "expo": {
-    "name": "Azara",
-    "slug": "azara",
+    "name": "Zing",
+    "slug": "zing",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "azara",
+    "scheme": "zing",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.eyzentech.azara",
+      "bundleIdentifier": "com.eyvazco.zing",
       "infoPlist": {
-        "NSCameraUsageDescription": "Azara needs the camera for video calls.",
-        "NSMicrophoneUsageDescription": "Azara needs the microphone for voice and video calls.",
-        "NSPhotoLibraryUsageDescription": "Azara needs photo access to send images to friends.",
-        "NSPhotoLibraryAddUsageDescription": "Azara may save shared photos to your library."
+        "NSCameraUsageDescription": "Zing needs the camera for video calls.",
+        "NSMicrophoneUsageDescription": "Zing needs the microphone for voice and video calls.",
+        "NSPhotoLibraryUsageDescription": "Zing needs photo access to send images to friends.",
+        "NSPhotoLibraryAddUsageDescription": "Zing may save shared photos to your library."
       },
       "bitcode": false
     },
     "android": {
-      "package": "com.eyzentech.azara",
+      "package": "com.eyvazco.zing",
       "adaptiveIcon": {
-        "backgroundColor": "#0B1020",
+        "backgroundColor": "#000000",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "permissions": [
@@ -41,8 +40,7 @@
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.WAKE_LOCK",
         "android.permission.FOREGROUND_SERVICE",
-        "android.permission.POST_NOTIFICATIONS",
-        "android.permission.SYSTEM_ALERT_WINDOW"
+        "android.permission.POST_NOTIFICATIONS"
       ],
       "predictiveBackGestureEnabled": false
     },
@@ -60,45 +58,35 @@
         {
           "image": "./assets/images/splash-icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#0B1020"
+          "backgroundColor": "#000000"
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow Azara to access your photos to send to friends.",
-          "cameraPermission": "Allow Azara to take photos for your profile and chats."
+          "photosPermission": "Allow Zing to access your photos to send to friends.",
+          "cameraPermission": "Allow Zing to take photos for your profile and chats."
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow Azara to use your camera for video calls.",
-          "microphonePermission": "Allow Azara to use your microphone for calls.",
+          "cameraPermission": "Allow Zing to use your camera for video calls.",
+          "microphonePermission": "Allow Zing to use your microphone for calls.",
           "recordAudioAndroid": true
         }
       ],
       [
         "@config-plugins/react-native-webrtc",
         {
-          "cameraPermission": "Allow Azara to use your camera for video calls.",
-          "microphonePermission": "Allow Azara to use your microphone for voice and video calls."
+          "cameraPermission": "Allow Zing to use your camera for video calls.",
+          "microphonePermission": "Allow Zing to use your microphone for voice and video calls."
         }
-      ]
+      ],
+      "expo-audio"
     ],
     "experiments": {
       "typedRoutes": true
-    },
-    "owner": "daynote",
-    "extra": {
-      "router": {
-        "asyncRoutes": {
-          "web": true
-        }
-      },
-      "eas": {
-        "projectId": "874c258a-3d25-4e2c-9d05-c50e75140647"
-      }
     }
   }
 }

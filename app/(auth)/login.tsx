@@ -1,64 +1,256 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useAuthActions } from '@convex-dev/auth/react';
-import { Link } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
-import { Button, Field, Screen, Subtitle, Title } from '@/components/ui';
-import { colors, spacing } from '@/constants/theme';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AzaraModal } from '@/components/AzaraModal';
+import { BrandWordmark } from '@/components/ui';
+import { colors, fonts, radii, spacing } from '@/constants/theme';
+import { useT } from '@/lib/i18n';
 
 export default function LoginScreen() {
+  const t = useT();
   const { signIn } = useAuthActions();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [modal, setModal] = useState<{ title: string; message: string } | null>(null);
 
   const onSubmit = async () => {
     setLoading(true);
     try {
       await signIn('password', { email, password, flow: 'signIn' });
-    } catch (e: any) {
-      Alert.alert('Sign in failed', e?.message ?? 'Check your email and password');
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : t('login.failedMsg');
+      setModal({ title: t('login.failedTitle'), message });
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Screen>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1 }}
-      >
-        <ScrollView contentContainerStyle={{ paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-          <Text style={{ color: colors.accent, fontSize: 20, fontWeight: '700', marginBottom: 8 }}>
-            Azara
-          </Text>
-          <Title>Welcome back</Title>
-          <Subtitle>Sign in with email and password to start matching.</Subtitle>
-          <Field
-            label="Email"
-            value={email}
-            onChangeText={setEmail}
-            keyboardType="email-address"
-            placeholder="you@email.com"
-          />
-          <Field
-            label="Password"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry
-            placeholder="••••••••"
-          />
-          <Button title="Sign in" onPress={onSubmit} loading={loading} />
-          <View style={{ marginTop: spacing.lg }}>
-            <Text style={{ color: colors.muted, textAlign: 'center' }}>
-              New here?{' '}
-              <Link href="/(auth)/signup" style={{ color: colors.accent, fontWeight: '600' }}>
-                Create account
-              </Link>
-            </Text>
+    <View style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.md }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <ScrollView
+          contentContainerStyle={{ flexGrow: 1, paddingHorizontal: spacing.xl, paddingBottom: spacing.lg }}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Pressable
+              onPress={() => router.back()}
+              accessibilityLabel={t('common.back')}
+              style={styles.roundBtn}
+            >
+              <Ionicons name="arrow-back" size={20} color={colors.text} />
+            </Pressable>
+            <BrandWordmark height={28} />
+            <View style={{ width: 44 }} />
           </View>
+
+          <View style={{ flex: 1, justifyContent: 'center', gap: spacing.xl, paddingVertical: spacing.xl }}>
+            <View style={{ gap: 4 }}>
+              <Text style={styles.display}>{t('login.title')}</Text>
+              <Text style={styles.body}>{t('login.sub')}</Text>
+            </View>
+
+            <View style={{ gap: spacing.md }}>
+              <View style={{ gap: 6 }}>
+                <Text style={styles.label}>{t('login.email')}</Text>
+                <View style={styles.inputWrap}>
+                  <Ionicons name="mail-outline" size={20} color={colors.muted} style={styles.inputIcon} />
+                  <TextInput
+                    value={email}
+                    onChangeText={setEmail}
+                    placeholder="you@email.com"
+                    placeholderTextColor={colors.muted}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    style={styles.input}
+                  />
+                </View>
+              </View>
+
+              <View style={{ gap: 6 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text style={styles.label}>{t('login.password')}</Text>
+                  <Text style={{ fontFamily: fonts.label, fontSize: 12, color: colors.primaryContainer }}>
+                    {t('login.forgot')}
+                  </Text>
+                </View>
+                <View style={styles.inputWrap}>
+                  <Ionicons name="lock-closed-outline" size={20} color={colors.muted} style={styles.inputIcon} />
+                  <TextInput
+                    value={password}
+                    onChangeText={setPassword}
+                    placeholder={t('login.passwordPlaceholder')}
+                    placeholderTextColor={colors.muted}
+                    secureTextEntry={!showPassword}
+                    autoCapitalize="none"
+                    style={[styles.input, { paddingRight: 44 }]}
+                  />
+                  <Pressable
+                    onPress={() => setShowPassword((v) => !v)}
+                    style={styles.eyeBtn}
+                    accessibilityLabel={showPassword ? t('login.hidePassword') : t('login.showPassword')}
+                  >
+                    <Ionicons
+                      name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                      size={20}
+                      color={colors.muted}
+                    />
+                  </Pressable>
+                </View>
+              </View>
+
+              <Pressable
+                onPress={() => void onSubmit()}
+                disabled={loading}
+                style={({ pressed }) => [
+                  styles.primaryBtn,
+                  { opacity: loading ? 0.6 : pressed ? 0.92 : 1 },
+                ]}
+              >
+                <Text style={styles.primaryBtnText}>
+                  {loading ? t('login.signingIn') : t('login.signIn')}
+                </Text>
+              </Pressable>
+            </View>
+
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+              <View style={styles.divider} />
+              <Text style={styles.label}>{t('login.or')}</Text>
+              <View style={styles.divider} />
+            </View>
+
+            <Pressable
+              onPress={() =>
+                setModal({ title: t('common.comingSoon'), message: t('login.googleSoon') })
+              }
+              style={styles.secondaryBtn}
+            >
+              <Ionicons name="logo-google" size={18} color={colors.primaryContainer} />
+              <Text style={styles.secondaryBtnText}>{t('login.google')}</Text>
+            </Pressable>
+          </View>
+
+          <Text style={{ textAlign: 'center', color: colors.muted, fontFamily: fonts.body, fontSize: 14 }}>
+            {t('login.newTo')}{' '}
+            <Link href="/(auth)/signup" style={{ color: colors.primaryContainer, fontFamily: fonts.label, fontSize: 14 }}>
+              {t('login.createAccount')}
+            </Link>
+          </Text>
         </ScrollView>
       </KeyboardAvoidingView>
-    </Screen>
+
+      <AzaraModal
+        visible={!!modal}
+        title={modal?.title ?? ''}
+        message={modal?.message}
+        onClose={() => setModal(null)}
+        actions={[{ label: t('common.ok'), onPress: () => setModal(null) }]}
+      />
+    </View>
   );
 }
+
+const styles = {
+  roundBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  display: {
+    fontFamily: fonts.headline,
+    fontSize: 32,
+    lineHeight: 36,
+    color: colors.text,
+  },
+  body: {
+    fontFamily: fonts.body,
+    fontSize: 16,
+    lineHeight: 24,
+    color: colors.muted,
+  },
+  label: {
+    fontFamily: fonts.label,
+    fontSize: 12,
+    color: colors.muted,
+  },
+  inputWrap: {
+    position: 'relative' as const,
+    justifyContent: 'center' as const,
+  },
+  inputIcon: {
+    position: 'absolute' as const,
+    left: 16,
+    zIndex: 1,
+  },
+  input: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+    borderRadius: radii.DEFAULT,
+    paddingLeft: 48,
+    paddingRight: spacing.lg,
+    paddingVertical: 14,
+    fontFamily: fonts.body,
+    fontSize: 16,
+    color: colors.text,
+  },
+  eyeBtn: {
+    position: 'absolute' as const,
+    right: 14,
+    padding: 4,
+  },
+  primaryBtn: {
+    marginTop: 8,
+    minHeight: 56,
+    borderRadius: radii.pill,
+    backgroundColor: colors.primary,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+  },
+  primaryBtnText: {
+    color: colors.onPrimary,
+    fontFamily: fonts.label,
+    fontSize: 14,
+  },
+  secondaryBtn: {
+    minHeight: 52,
+    borderRadius: radii.pill,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 10,
+  },
+  secondaryBtnText: {
+    fontFamily: fonts.label,
+    fontSize: 14,
+    color: colors.text,
+  },
+  divider: {
+    flex: 1,
+    height: 1,
+    backgroundColor: colors.outlineVariant,
+  },
+};

@@ -1,6 +1,30 @@
 import { v } from 'convex/values';
 import { mutation, query } from './_generated/server';
-import { areBlocked, requireUserId } from './lib';
+import { areBlocked, getProfileByUserId, requireUserId } from './lib';
+
+export const conversationPeer = query({
+  args: { conversationId: v.id('conversations') },
+  handler: async (ctx, args) => {
+    const me = await requireUserId(ctx);
+    const conversation = await ctx.db.get(args.conversationId);
+    if (!conversation || !conversation.participantIds.includes(me)) {
+      return null;
+    }
+    const peerId = conversation.participantIds.find((id) => id !== me);
+    if (!peerId) return null;
+    const profile = await getProfileByUserId(ctx, peerId);
+    if (!profile) return null;
+    const avatarUrl = profile.avatarStorageId
+      ? await ctx.storage.getUrl(profile.avatarStorageId)
+      : null;
+    return {
+      userId: peerId,
+      displayName: profile.displayName,
+      avatarUrl,
+      online: profile.online,
+    };
+  },
+});
 
 export const listByConversation = query({
   args: { conversationId: v.id('conversations') },
@@ -51,6 +75,7 @@ export const sendText = mutation({
     await ctx.db.patch(args.conversationId, {
       lastMessageAt: Date.now(),
       lastMessagePreview: text.slice(0, 80),
+      lastMessageSenderId: me,
     });
     return messageId;
   },
@@ -88,7 +113,66 @@ export const sendImage = mutation({
     await ctx.db.patch(args.conversationId, {
       lastMessageAt: Date.now(),
       lastMessagePreview: 'Photo',
+      lastMessageSenderId: me,
     });
     return messageId;
+  },
+});
+
+export const markRead = mutation({
+  args: { conversationId: v.id('conversations') },
+  handler: async (ctx, args) => {
+    const me = await requireUserId(ctx);
+    const conversation = await ctx.db.get(args.conversationId);
+    if (!conversation || !conversation.participantIds.includes(me)) {
+      throw new Error('Conversation not found');
+    }
+    const existing = await ctx.db
+      .query('conversationReads')
+      .withIndex('by_user_conversation', (q) =>
+        q.eq('userId', me).eq('conversationId', args.conversationId),
+      )
+      .unique();
+    const now = Date.now();
+    if (existing) {
+      await ctx.db.patch(existing._id, { lastReadAt: now });
+    } else {
+      await ctx.db.insert('conversationReads', {
+        conversationId: args.conversationId,
+        userId: me,
+        lastReadAt: now,
+      });
+    }
+  },
+});
+
+export const unreadTotal = query({
+  args: {},
+  handler: async (ctx) => {
+    const me = await requireUserId(ctx);
+    const asA = await ctx.db
+      .query('friendships')
+      .withIndex('by_userA', (q) => q.eq('userAId', me))
+      .collect();
+    const asB = await ctx.db
+      .query('friendships')
+      .withIndex('by_userB', (q) => q.eq('userBId', me))
+      .collect();
+    let total = 0;
+    for (const row of [...asA, ...asB]) {
+      const conversation = await ctx.db.get(row.conversationId);
+      if (!conversation?.lastMessageAt || !conversation.lastMessageSenderId) continue;
+      if (conversation.lastMessageSenderId === me) continue;
+      const read = await ctx.db
+        .query('conversationReads')
+        .withIndex('by_user_conversation', (q) =>
+          q.eq('userId', me).eq('conversationId', row.conversationId),
+        )
+        .unique();
+      if (!read || conversation.lastMessageAt > read.lastReadAt) {
+        total += 1;
+      }
+    }
+    return total;
   },
 });

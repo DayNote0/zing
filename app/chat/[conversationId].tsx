@@ -1,7 +1,8 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery } from 'convex/react';
 import * as ImagePicker from 'expo-image-picker';
-import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -9,24 +10,39 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ReportUserSheet } from '@/components/ReportUserSheet';
+import { Avatar } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { Id } from '@/convex/_generated/dataModel';
-import { colors, radii, spacing } from '@/constants/theme';
+import { colors, fonts, radii, spacing } from '@/constants/theme';
+import { useT } from '@/lib/i18n';
 
 export default function ChatScreen() {
+  const t = useT();
   const { conversationId } = useLocalSearchParams<{ conversationId: string }>();
   const id = conversationId as Id<'conversations'>;
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
   const me = useQuery(api.profiles.me);
+  const peer = useQuery(api.messages.conversationPeer, { conversationId: id });
   const messages = useQuery(api.messages.listByConversation, { conversationId: id });
   const sendText = useMutation(api.messages.sendText);
   const generateUploadUrl = useMutation(api.messages.generateImageUploadUrl);
   const sendImage = useMutation(api.messages.sendImage);
+  const markRead = useMutation(api.messages.markRead);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+
+  useEffect(() => {
+    void markRead({ conversationId: id });
+  }, [id, markRead, messages?.length]);
 
   const onSend = async () => {
     if (!text.trim()) return;
@@ -34,8 +50,11 @@ export default function ChatScreen() {
     try {
       await sendText({ conversationId: id, text });
       setText('');
-    } catch (e: any) {
-      Alert.alert('Send failed', e?.message ?? 'Try again');
+    } catch (e: unknown) {
+      Alert.alert(
+        t('chat.sendFailed'),
+        e instanceof Error ? e.message : t('common.tryAgain'),
+      );
     } finally {
       setSending(false);
     }
@@ -44,7 +63,7 @@ export default function ChatScreen() {
   const onPhoto = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert('Permission needed', 'Allow photo access to send images.');
+      Alert.alert(t('chat.permission'), t('chat.permissionMsg'));
       return;
     }
     const picked = await ImagePicker.launchImageLibraryAsync({
@@ -65,8 +84,11 @@ export default function ChatScreen() {
       });
       const { storageId } = await result.json();
       await sendImage({ conversationId: id, imageStorageId: storageId });
-    } catch (e: any) {
-      Alert.alert('Upload failed', e?.message ?? 'Try again');
+    } catch (e: unknown) {
+      Alert.alert(
+        t('chat.uploadFailed'),
+        e instanceof Error ? e.message : t('common.tryAgain'),
+      );
     } finally {
       setSending(false);
     }
@@ -74,72 +96,187 @@ export default function ChatScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.bg }}
+      style={styles.root}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={80}
+      keyboardVerticalOffset={0}
     >
+      <View style={[styles.header, { paddingTop: insets.top + 4 }]}>
+        <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8}>
+          <Ionicons name="chevron-back" size={22} color={colors.text} />
+        </Pressable>
+        <Avatar name={peer?.displayName ?? 'Chat'} uri={peer?.avatarUrl} size={40} online={peer?.online} />
+        <View style={styles.headerText}>
+          <Text style={styles.headerName} numberOfLines={1}>
+            {peer?.displayName ?? 'Chat'}
+          </Text>
+          <Text style={styles.headerStatus}>
+            {peer?.online ? t('chat.online') : t('chat.offline')}
+          </Text>
+        </View>
+        <Pressable
+          onPress={() => setReportOpen(true)}
+          style={styles.backBtn}
+          hitSlop={8}
+          accessibilityLabel={t('chat.report')}
+        >
+          <Ionicons name="flag-outline" size={20} color={colors.error} />
+        </Pressable>
+      </View>
+
       <FlatList
         data={messages ?? []}
         keyExtractor={(item) => item._id}
-        contentContainerStyle={{ padding: spacing.md, paddingBottom: spacing.lg }}
+        contentContainerStyle={styles.messages}
         renderItem={({ item }) => {
           const mine = item.senderId === me?.userId;
           return (
-            <View
-              style={{
-                alignSelf: mine ? 'flex-end' : 'flex-start',
-                backgroundColor: mine ? colors.accentDim : colors.surface,
-                borderRadius: radii.md,
-                padding: 12,
-                marginBottom: 8,
-                maxWidth: '80%',
-                borderWidth: 1,
-                borderColor: colors.border,
-              }}
-            >
-              {item.kind === 'image' && item.imageUrl ? (
-                <Image
-                  source={{ uri: item.imageUrl }}
-                  style={{ width: 180, height: 180, borderRadius: 12 }}
-                />
-              ) : (
-                <Text style={{ color: colors.text, fontSize: 16 }}>{item.text}</Text>
-              )}
+            <View style={[styles.bubbleRow, mine && styles.bubbleRowMine]}>
+              <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]}>
+                {item.kind === 'image' && item.imageUrl ? (
+                  <Image
+                    source={{ uri: item.imageUrl }}
+                    style={styles.bubbleImage}
+                  />
+                ) : (
+                  <Text style={[styles.bubbleText, mine && styles.bubbleTextMine]}>
+                    {item.text}
+                  </Text>
+                )}
+              </View>
             </View>
           );
         }}
       />
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          padding: spacing.md,
-          borderTopWidth: 1,
-          borderTopColor: colors.border,
-          gap: 8,
-        }}
-      >
-        <Pressable onPress={onPhoto} style={{ padding: 8 }}>
-          <Text style={{ color: colors.accent, fontWeight: '700' }}>Photo</Text>
+
+      <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <Pressable onPress={onPhoto} style={styles.attachBtn}>
+          <Ionicons name="image-outline" size={22} color={colors.primary} />
         </Pressable>
         <TextInput
           value={text}
           onChangeText={setText}
-          placeholder="Message"
+          placeholder={t('chat.placeholder')}
           placeholderTextColor={colors.muted}
-          style={{
-            flex: 1,
-            backgroundColor: colors.surface,
-            borderRadius: radii.pill,
-            paddingHorizontal: 16,
-            paddingVertical: 12,
-            color: colors.text,
-          }}
+          style={styles.input}
+          multiline
         />
-        <Pressable onPress={onSend} disabled={sending} style={{ padding: 8 }}>
-          <Text style={{ color: colors.accent, fontWeight: '700' }}>Send</Text>
+        <Pressable
+          onPress={() => void onSend()}
+          disabled={sending || !text.trim()}
+          style={[styles.sendBtn, (!text.trim() || sending) && { opacity: 0.45 }]}
+        >
+          <Ionicons name="send" size={18} color={colors.onPrimary} />
         </Pressable>
       </View>
+
+      <ReportUserSheet
+        visible={reportOpen}
+        onClose={() => setReportOpen(false)}
+        userId={peer?.userId}
+        displayName={peer?.displayName}
+        sessionId={String(id)}
+        onReportedAndBlocked={() => router.back()}
+      />
     </KeyboardAvoidingView>
   );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.page,
+    paddingBottom: spacing.sm,
+    backgroundColor: colors.bg,
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerText: { flex: 1 },
+  headerName: {
+    fontFamily: fonts.title,
+    fontSize: 16,
+    color: colors.text,
+  },
+  headerStatus: {
+    fontFamily: fonts.body,
+    fontSize: 12,
+    color: colors.muted,
+  },
+  messages: {
+    padding: spacing.page,
+    paddingBottom: spacing.xl,
+    flexGrow: 1,
+  },
+  bubbleRow: {
+    flexDirection: 'row',
+    marginBottom: 8,
+    justifyContent: 'flex-start',
+  },
+  bubbleRowMine: { justifyContent: 'flex-end' },
+  bubble: {
+    maxWidth: '80%',
+    borderRadius: radii.lg,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  bubbleTheirs: {
+    backgroundColor: '#EEEEEE',
+    borderBottomLeftRadius: 4,
+  },
+  bubbleMine: {
+    backgroundColor: colors.primary,
+    borderBottomRightRadius: 4,
+  },
+  bubbleText: {
+    fontFamily: fonts.body,
+    fontSize: 15,
+    color: colors.text,
+    lineHeight: 21,
+  },
+  bubbleTextMine: { color: colors.onPrimary },
+  bubbleImage: {
+    width: 200,
+    height: 200,
+    borderRadius: radii.md,
+  },
+  composer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 8,
+    paddingHorizontal: spacing.page,
+    paddingTop: spacing.sm,
+    backgroundColor: colors.bg,
+  },
+  attachBtn: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  input: {
+    flex: 1,
+    minHeight: 44,
+    maxHeight: 120,
+    backgroundColor: colors.bg,
+    borderRadius: 0,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    fontFamily: fonts.body,
+    fontSize: 16,
+    color: colors.text,
+  },
+  sendBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});
