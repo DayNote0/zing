@@ -5,7 +5,8 @@ Azar-style random video match + friends (chat, photo, voice, video).
 ## Stack
 
 - Expo Router + local Android (`expo-dev-client`, WebRTC)
-- Convex (`eyzen-tech` / `azara`) — email + password auth
+- Convex (`eyzen-tech` / `azara`) — email/password + Google OAuth
+- Bundle ID: `com.eyvazco.zing`
 - P2P WebRTC signaling via Convex
 
 ## Dev
@@ -27,6 +28,20 @@ npm run apk:release    # -> output\Azara-release.apk
 ```
 
 Telefona yukle; PC'de `npm start` (dev-client), ayni Wi-Fi.
+
+## Google giriş
+
+1. [Google Cloud Console](https://console.cloud.google.com/apis/credentials) → OAuth client (**Web application**)
+2. Authorized redirect URI:
+   `https://optimistic-partridge-307.convex.site/api/auth/callback/google`
+3. Convex env:
+
+```powershell
+npx convex env set AUTH_GOOGLE_ID "<client-id>"
+npx convex env set AUTH_GOOGLE_SECRET "<client-secret>"
+```
+
+`EXPO_URL` zaten `zing://` olarak ayarlı.
 
 ## Notlar
 

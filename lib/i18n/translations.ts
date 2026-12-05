@@ -56,7 +56,7 @@ const tr: TranslationDict = {
   'login.createAccount': 'Hesap Oluştur',
   'login.failedTitle': 'Giriş başarısız',
   'login.failedMsg': 'E-posta ve şifreni kontrol et',
-  'login.googleSoon': 'Google ile giriş henüz yok. Şimdilik e-posta kullan.',
+  'login.googleFailedMsg': 'Google ile giriş başarısız. Tekrar dene.',
   'login.showPassword': 'Şifreyi göster',
   'login.hidePassword': 'Şifreyi gizle',
 
@@ -75,7 +75,7 @@ const tr: TranslationDict = {
   'signup.weakMsg': 'En az 8 karakter kullan.',
   'signup.failedTitle': 'Kayıt başarısız',
   'signup.failedMsg': 'Başka bir e-posta dene',
-  'signup.googleSoon': 'Google ile giriş henüz yok. Şimdilik e-posta kullan.',
+  'signup.googleFailedMsg': 'Google ile kayıt başarısız. Tekrar dene.',
 
   'onboarding.nameTitle': 'Adın ne?',
   'onboarding.nameSub': 'Video eşleşmelerinde ilk adın görünür.',
@@ -318,7 +318,7 @@ const en: TranslationDict = {
   'login.createAccount': 'Create Account',
   'login.failedTitle': 'Sign in failed',
   'login.failedMsg': 'Check your email and password',
-  'login.googleSoon': 'Google sign-in is not available yet. Use email for now.',
+  'login.googleFailedMsg': 'Google sign-in failed. Try again.',
   'login.showPassword': 'Show password',
   'login.hidePassword': 'Hide password',
 
@@ -337,7 +337,7 @@ const en: TranslationDict = {
   'signup.weakMsg': 'Use at least 8 characters.',
   'signup.failedTitle': 'Sign up failed',
   'signup.failedMsg': 'Try another email',
-  'signup.googleSoon': 'Google sign-in is not available yet. Use email for now.',
+  'signup.googleFailedMsg': 'Google sign-up failed. Try again.',
 
   'onboarding.nameTitle': "What's your name?",
   'onboarding.nameSub': 'People will see your first name when you match on video.',
@@ -580,7 +580,7 @@ const ru: TranslationDict = {
   'login.createAccount': 'Создать аккаунт',
   'login.failedTitle': 'Ошибка входа',
   'login.failedMsg': 'Проверьте email и пароль',
-  'login.googleSoon': 'Вход через Google пока недоступен. Используйте email.',
+  'login.googleFailedMsg': 'Не удалось войти через Google. Попробуйте снова.',
   'login.showPassword': 'Показать пароль',
   'login.hidePassword': 'Скрыть пароль',
 
@@ -599,7 +599,7 @@ const ru: TranslationDict = {
   'signup.weakMsg': 'Используйте не менее 8 символов.',
   'signup.failedTitle': 'Ошибка регистрации',
   'signup.failedMsg': 'Попробуйте другой email',
-  'signup.googleSoon': 'Вход через Google пока недоступен. Используйте email.',
+  'signup.googleFailedMsg': 'Не удалось зарегистрироваться через Google. Попробуйте снова.',
 
   'onboarding.nameTitle': 'Как тебя зовут?',
   'onboarding.nameSub': 'Имя увидят при видео-матче.',

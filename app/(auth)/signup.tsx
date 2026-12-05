@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AzaraModal } from '@/components/AzaraModal';
 import { colors, fonts, radii, spacing } from '@/constants/theme';
+import { signInWithGoogle } from '@/lib/googleSignIn';
 import { useT } from '@/lib/i18n';
 
 const TOTAL_STEPS = 5;
@@ -27,6 +28,7 @@ export default function SignupScreen() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [modal, setModal] = useState<{ title: string; message: string } | null>(null);
 
   const onSubmit = async () => {
@@ -42,6 +44,18 @@ export default function SignupScreen() {
       setModal({ title: t('signup.failedTitle'), message });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const onGoogle = async () => {
+    setGoogleLoading(true);
+    try {
+      await signInWithGoogle(signIn);
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : t('signup.googleFailedMsg');
+      setModal({ title: t('signup.failedTitle'), message });
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
@@ -150,13 +164,17 @@ export default function SignupScreen() {
             </View>
 
             <Pressable
-              onPress={() =>
-                setModal({ title: t('common.comingSoon'), message: t('signup.googleSoon') })
-              }
-              style={styles.secondaryBtn}
+              onPress={() => void onGoogle()}
+              disabled={loading || googleLoading}
+              style={({ pressed }) => [
+                styles.secondaryBtn,
+                { opacity: googleLoading ? 0.6 : pressed ? 0.92 : 1 },
+              ]}
             >
-              <Ionicons name="person-circle-outline" size={20} color={colors.primaryContainer} />
-              <Text style={styles.secondaryBtnText}>{t('signup.google')}</Text>
+              <Ionicons name="logo-google" size={18} color={colors.primaryContainer} />
+              <Text style={styles.secondaryBtnText}>
+                {googleLoading ? t('signup.creating') : t('signup.google')}
+              </Text>
             </Pressable>
           </View>
 

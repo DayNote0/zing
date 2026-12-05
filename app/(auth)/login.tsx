@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AzaraModal } from '@/components/AzaraModal';
 import { BrandWordmark } from '@/components/ui';
 import { colors, fonts, radii, spacing } from '@/constants/theme';
+import { signInWithGoogle } from '@/lib/googleSignIn';
 import { useT } from '@/lib/i18n';
 
 export default function LoginScreen() {
@@ -26,6 +27,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [modal, setModal] = useState<{ title: string; message: string } | null>(null);
 
   const onSubmit = async () => {
@@ -37,6 +39,18 @@ export default function LoginScreen() {
       setModal({ title: t('login.failedTitle'), message });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const onGoogle = async () => {
+    setGoogleLoading(true);
+    try {
+      await signInWithGoogle(signIn);
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : t('login.googleFailedMsg');
+      setModal({ title: t('login.failedTitle'), message });
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
@@ -135,13 +149,17 @@ export default function LoginScreen() {
             </View>
 
             <Pressable
-              onPress={() =>
-                setModal({ title: t('common.comingSoon'), message: t('login.googleSoon') })
-              }
-              style={styles.secondaryBtn}
+              onPress={() => void onGoogle()}
+              disabled={loading || googleLoading}
+              style={({ pressed }) => [
+                styles.secondaryBtn,
+                { opacity: googleLoading ? 0.6 : pressed ? 0.92 : 1 },
+              ]}
             >
               <Ionicons name="logo-google" size={18} color={colors.primaryContainer} />
-              <Text style={styles.secondaryBtnText}>{t('login.google')}</Text>
+              <Text style={styles.secondaryBtnText}>
+                {googleLoading ? t('login.signingIn') : t('login.google')}
+              </Text>
             </Pressable>
           </View>
 
