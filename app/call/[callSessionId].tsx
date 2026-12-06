@@ -1,13 +1,19 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery } from 'convex/react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  PanResponder,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
-  runOnJS,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -70,6 +76,7 @@ export default function CallScreen() {
   const intentionalLeave = useRef(false);
   const skipInFlight = useRef(false);
   const [phase, setPhase] = useState<'call' | 'searching'>('call');
+  const [skipBusy, setSkipBusy] = useState(false);
   const [friendBusy, setFriendBusy] = useState(false);
   const [localFriendStatus, setLocalFriendStatus] = useState<
     'none' | 'pending_out' | 'friends' | null
@@ -82,15 +89,23 @@ export default function CallScreen() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
 
-  const queueStatus = useQuery(api.match.myQueueStatus, phase === 'searching' ? {} : 'skip');
+  const queueStatus = useQuery(api.match.myQueueStatus, {});
+  const resolvedMatchId =
+    (typeof matchSessionId === 'string' && matchSessionId.length > 0
+      ? matchSessionId
+      : undefined) ??
+    (queueStatus?.activeMatch?.callSessionId === id
+      ? queueStatus.activeMatch.matchSessionId
+      : undefined);
 
   const translateY = useSharedValue(0);
   const dismissProgress = useSharedValue(0);
 
   const canSwipeNext =
     phase === 'call' &&
-    !!matchSessionId &&
-    (session?.kind === 'match' || !!matchSessionId);
+    !skipBusy &&
+    !!resolvedMatchId &&
+    (session?.kind === 'match' || !!resolvedMatchId);
 
   const goToNextCall = useCallback(
     (nextCallId: string, nextMatchId: string) => {
@@ -101,17 +116,16 @@ export default function CallScreen() {
   );
 
   const startNextSearch = useCallback(async () => {
-    if (skipInFlight.current) return;
+    if (skipInFlight.current || !resolvedMatchId) return;
     skipInFlight.current = true;
+    setSkipBusy(true);
     intentionalLeave.current = true;
     setPhase('searching');
     translateY.value = 0;
     dismissProgress.value = 0;
 
     try {
-      if (matchSessionId) {
-        await endMatch({ matchSessionId: matchSessionId as Id<'matchSessions'> });
-      }
+      await endMatch({ matchSessionId: resolvedMatchId as Id<'matchSessions'> });
       await hangup();
 
       const filters = await loadMatchFilters();
@@ -129,6 +143,7 @@ export default function CallScreen() {
       setModal({ title: t('call.nextFailed'), message });
       setPhase('call');
       skipInFlight.current = false;
+      setSkipBusy(false);
       intentionalLeave.current = false;
       try {
         await leaveQueue({});
@@ -143,7 +158,7 @@ export default function CallScreen() {
     goToNextCall,
     hangup,
     leaveQueue,
-    matchSessionId,
+    resolvedMatchId,
     t,
     translateY,
   ]);
@@ -169,8 +184,8 @@ export default function CallScreen() {
     try {
       if (phase === 'searching') {
         await leaveQueue({});
-      } else if (matchSessionId) {
-        await endMatch({ matchSessionId: matchSessionId as Id<'matchSessions'> });
+      } else if (resolvedMatchId) {
+        await endMatch({ matchSessionId: resolvedMatchId as Id<'matchSessions'> });
       }
       if (phase !== 'searching') {
         await hangup();
@@ -183,13 +198,13 @@ export default function CallScreen() {
   useEffect(() => {
     return () => {
       if (intentionalLeave.current) return;
-      if (matchSessionId) {
-        void endMatch({ matchSessionId: matchSessionId as Id<'matchSessions'> });
+      if (resolvedMatchId) {
+        void endMatch({ matchSessionId: resolvedMatchId as Id<'matchSessions'> });
       }
       void hangup();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [matchSessionId, id]);
+  }, [resolvedMatchId, id]);
 
   useEffect(() => {
     if (phase === 'searching') return;
@@ -225,69 +240,63 @@ export default function CallScreen() {
     await leaveCall();
   };
 
-  const pan = Gesture.Pan()
-    .enabled(canSwipeNext && !skipInFlight.current)
-    .activeOffsetY(28)
-    .failOffsetX([-36, 36])
-    .onUpdate((e) => {
-      const y = Math.max(0, e.translationY);
-      translateY.value = y;
-      dismissProgress.value = Math.min(1, y / 160);
-    })
-    .onEnd((e) => {
-      const shouldSkip = e.translationY > 110 || e.velocityY > 950;
-      if (shouldSkip) {
-        translateY.value = withTiming(screenH * 0.55, { duration: 240 });
-        dismissProgress.value = withTiming(1, { duration: 240 }, (finished) => {
-          if (finished) runOnJS(startNextSearch)();
-        });
-      } else {
-        translateY.value = withSpring(0, { damping: 20, stiffness: 220 });
-        dismissProgress.value = withSpring(0, { damping: 20, stiffness: 220 });
-      }
-    });
+  const canSwipeRef = useRef(canSwipeNext);
+  canSwipeRef.current = canSwipeNext;
+  const startNextSearchRef = useRef(startNextSearch);
+  startNextSearchRef.current = startNextSearch;
+
+  // PanResponder on the root works more reliably over Android WebRTC SurfaceView
+  // than a Gesture Handler overlay sitting above RTCView.
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => false,
+        onMoveShouldSetPanResponder: (_e, g) => {
+          if (!canSwipeRef.current) return false;
+          return g.dy > 14 && Math.abs(g.dy) > Math.abs(g.dx) * 1.2;
+        },
+        onMoveShouldSetPanResponderCapture: (_e, g) => {
+          if (!canSwipeRef.current) return false;
+          return g.dy > 18 && Math.abs(g.dy) > Math.abs(g.dx) * 1.35;
+        },
+        onPanResponderMove: (_e, g) => {
+          const y = Math.max(0, g.dy);
+          translateY.value = y;
+          dismissProgress.value = Math.min(1, y / 150);
+        },
+        onPanResponderRelease: (_e, g) => {
+          const shouldSkip = g.dy > 100 || g.vy > 1.15;
+          if (shouldSkip && canSwipeRef.current) {
+            translateY.value = withTiming(screenH * 0.4, { duration: 220 });
+            dismissProgress.value = withTiming(1, { duration: 220 });
+            void startNextSearchRef.current();
+          } else {
+            translateY.value = withSpring(0, { damping: 20, stiffness: 220 });
+            dismissProgress.value = withSpring(0, { damping: 20, stiffness: 220 });
+          }
+        },
+        onPanResponderTerminate: () => {
+          translateY.value = withSpring(0, { damping: 20, stiffness: 220 });
+          dismissProgress.value = withSpring(0, { damping: 20, stiffness: 220 });
+        },
+      }),
+    [dismissProgress, screenH, translateY],
+  );
 
   // Avoid transform on the RTCView parent (Android SurfaceView / black video).
-  // Animate overlays + chrome only.
   const pullShadeStyle = useAnimatedStyle(() => ({
     opacity: interpolate(dismissProgress.value, [0, 1], [0, 0.72], Extrapolation.CLAMP),
-    transform: [
-      {
-        translateY: interpolate(
-          dismissProgress.value,
-          [0, 1],
-          [-40, 0],
-          Extrapolation.CLAMP,
-        ),
-      },
-    ],
   }));
 
   const hintStyle = useAnimatedStyle(() => ({
     opacity: interpolate(dismissProgress.value, [0, 0.2, 1], [0.75, 1, 0], Extrapolation.CLAMP),
-    transform: [
-      {
-        translateY: interpolate(
-          dismissProgress.value,
-          [0, 1],
-          [0, Math.min(translateY.value * 0.15, 28)],
-          Extrapolation.CLAMP,
-        ),
-      },
-    ],
+    transform: [{ translateY: dismissProgress.value * 18 }],
   }));
 
   const nextBadgeStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(dismissProgress.value, [0.12, 0.5], [0, 1], Extrapolation.CLAMP),
+    opacity: interpolate(dismissProgress.value, [0.12, 0.45], [0, 1], Extrapolation.CLAMP),
     transform: [
-      {
-        translateY: interpolate(
-          dismissProgress.value,
-          [0, 1],
-          [0, Math.min(translateY.value * 0.35, 120)],
-          Extrapolation.CLAMP,
-        ),
-      },
+      { translateY: dismissProgress.value * 70 },
       {
         scale: interpolate(dismissProgress.value, [0.12, 0.7], [0.9, 1], Extrapolation.CLAMP),
       },
@@ -348,44 +357,51 @@ export default function CallScreen() {
   }
 
   return (
-    <View style={styles.root}>
-      {showVideo && !remoteCameraOff ? (
-        <RTCView
-          streamURL={remoteStream.toURL()}
-          style={StyleSheet.absoluteFill}
-          objectFit="cover"
-          zOrder={0}
-        />
-      ) : showVideo && remoteCameraOff ? (
-        <CameraOffStage
-          name={peer?.displayName}
-          avatarUrl={peer?.avatarUrl}
-          countryLabel={peerCountry}
-        />
-      ) : session?.mode === 'audio' && remoteStream ? (
-        <View style={[styles.audioStage, { paddingTop: insets.top + 80 }]}>
-          <Avatar name={peer?.displayName ?? 'Peer'} uri={peer?.avatarUrl} size={120} />
-          <Text style={styles.audioName}>{peer?.displayName ?? 'Peer'}</Text>
-          <Text style={styles.audioSub}>{peerCountry}</Text>
-        </View>
-      ) : (
-        <ConnectingOverlay peerName={peer?.displayName} statusText={statusText} />
-      )}
-
-      <GestureDetector gesture={pan}>
-        <Animated.View style={styles.swipeLayer}>
-          <Animated.View style={[styles.pullShade, pullShadeStyle]} />
-          <View pointerEvents="none" style={styles.swipeScrim}>
-            <Animated.View style={[styles.nextBadge, nextBadgeStyle]}>
-              <Ionicons name="arrow-down" size={22} color="#FFF" />
-              <Text style={styles.nextBadgeText}>{t('call.swipeNext')}</Text>
-            </Animated.View>
+    <View style={styles.root} {...panResponder.panHandlers}>
+      <View
+        pointerEvents="none"
+        style={styles.videoStage}
+        collapsable={false}
+      >
+        {showVideo && !remoteCameraOff ? (
+          <RTCView
+            streamURL={remoteStream.toURL()}
+            style={StyleSheet.absoluteFill}
+            objectFit="cover"
+            zOrder={0}
+          />
+        ) : showVideo && remoteCameraOff ? (
+          <CameraOffStage
+            name={peer?.displayName}
+            avatarUrl={peer?.avatarUrl}
+            countryLabel={peerCountry}
+          />
+        ) : session?.mode === 'audio' && remoteStream ? (
+          <View style={[styles.audioStage, { paddingTop: insets.top + 80 }]}>
+            <Avatar name={peer?.displayName ?? 'Peer'} uri={peer?.avatarUrl} size={120} />
+            <Text style={styles.audioName}>{peer?.displayName ?? 'Peer'}</Text>
+            <Text style={styles.audioSub}>{peerCountry}</Text>
           </View>
-        </Animated.View>
-      </GestureDetector>
+        ) : (
+          <ConnectingOverlay peerName={peer?.displayName} statusText={statusText} />
+        )}
+      </View>
+
+      <View pointerEvents="none" style={styles.swipeLayer} collapsable={false}>
+        <Animated.View style={[styles.pullShade, pullShadeStyle]} />
+        <View style={styles.swipeScrim}>
+          <Animated.View style={[styles.nextBadge, nextBadgeStyle]}>
+            <Ionicons name="arrow-down" size={22} color="#FFF" />
+            <Text style={styles.nextBadgeText}>{t('call.swipeNext')}</Text>
+          </Animated.View>
+        </View>
+      </View>
 
       {/* Top chrome */}
-      <Animated.View style={[styles.topBar, { paddingTop: insets.top + 8 }, chromeStyle]}>
+      <Animated.View
+        pointerEvents="box-none"
+        style={[styles.topBar, { paddingTop: insets.top + 8 }, chromeStyle]}
+      >
         <Pressable onPress={() => void leaveCall()} style={styles.circleBtn} hitSlop={8}>
           <Ionicons name="chevron-back" size={22} color="#FFF" />
         </Pressable>
@@ -449,6 +465,7 @@ export default function CallScreen() {
 
       {/* Bottom controls */}
       <Animated.View
+        pointerEvents="box-none"
         style={[
           styles.bottomWrap,
           { paddingBottom: Math.max(insets.bottom, 12) + 16 },
@@ -481,6 +498,15 @@ export default function CallScreen() {
           <Pressable onPress={() => setMoreOpen(true)} style={styles.controlBtn}>
             <Ionicons name="ellipsis-vertical" size={20} color="#FFF" />
           </Pressable>
+          {canSwipeNext ? (
+            <Pressable
+              onPress={() => void startNextSearch()}
+              style={styles.nextBtn}
+              accessibilityLabel={t('call.next')}
+            >
+              <Ionicons name="arrow-down" size={20} color="#FFF" />
+            </Pressable>
+          ) : null}
           <View style={styles.divider} />
           <Pressable onPress={() => void leaveCall()} style={styles.endBtn}>
             <Ionicons name="call" size={22} color="#FFF" style={{ transform: [{ rotate: '135deg' }] }} />
@@ -542,13 +568,26 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#000',
   },
+  videoStage: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 0,
+  },
   swipeLayer: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 8,
+    ...(Platform.OS === 'android' ? { elevation: 8 } : null),
   },
   pullShade: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: '#050508',
+  },
+  nextBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.16)',
   },
   swipeScrim: {
     ...StyleSheet.absoluteFillObject,

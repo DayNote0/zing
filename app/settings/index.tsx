@@ -89,6 +89,26 @@ export default function SettingsIndexScreen() {
           subtitle={t('settings.languageSub')}
         />
 
+        <SettingsSectionTitle>{t('settings.legal')}</SettingsSectionTitle>
+        <SettingsNavRow
+          href={paths.legalTerms}
+          icon="document-text-outline"
+          title={t('settings.terms')}
+          subtitle={t('settings.termsSub')}
+        />
+        <SettingsNavRow
+          href={paths.legalPrivacy}
+          icon="lock-closed-outline"
+          title={t('settings.privacyPolicy')}
+          subtitle={t('settings.privacyPolicySub')}
+        />
+        <SettingsNavRow
+          href={paths.legalCommunity}
+          icon="people-outline"
+          title={t('settings.community')}
+          subtitle={t('settings.communitySub')}
+        />
+
         {me?.isAdmin ? (
           <>
             <SettingsSectionTitle>Admin</SettingsSectionTitle>

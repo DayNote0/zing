@@ -105,14 +105,15 @@ function AuthGate() {
     if (isLoading) return;
     const inAuth = segments[0] === '(auth)';
     const inOnboarding = segments[0] === 'onboarding';
+    const inLegal = segments[0] === 'legal';
 
-    if (!isAuthenticated && !inAuth) {
+    if (!isAuthenticated && !inAuth && !inLegal) {
       router.replace(paths.welcome);
       return;
     }
     if (isAuthenticated && me === undefined) return;
     if (isAuthenticated && me?.banned) return;
-    if (isAuthenticated && me && !me.profile && !inOnboarding) {
+    if (isAuthenticated && me && !me.profile && !inOnboarding && !inLegal) {
       router.replace('/onboarding');
       return;
     }
@@ -176,6 +177,7 @@ function AuthGate() {
       <Stack.Screen name="shop" options={{ headerShown: false }} />
       <Stack.Screen name="settings" options={{ headerShown: false }} />
       <Stack.Screen name="admin" options={{ headerShown: false }} />
+      <Stack.Screen name="legal/[doc]" options={{ headerShown: false }} />
       <Stack.Screen
         name="call/[callSessionId]"
         options={{ headerShown: false, presentation: 'fullScreenModal' }}

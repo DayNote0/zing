@@ -11,4 +11,7 @@ export const paths = {
   editProfile: '/edit-profile' as Href,
   shop: '/shop' as const,
   admin: '/admin' as Href,
+  legalTerms: '/legal/terms' as Href,
+  legalPrivacy: '/legal/privacy' as Href,
+  legalCommunity: '/legal/community' as Href,
 } as const;

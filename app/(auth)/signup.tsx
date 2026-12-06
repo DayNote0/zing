@@ -16,6 +16,7 @@ import { AzaraModal } from '@/components/AzaraModal';
 import { colors, fonts, radii, spacing } from '@/constants/theme';
 import { signInWithGoogle } from '@/lib/googleSignIn';
 import { useT } from '@/lib/i18n';
+import { paths } from '@/lib/paths';
 
 const TOTAL_STEPS = 5;
 
@@ -27,11 +28,19 @@ export default function SignupScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [modal, setModal] = useState<{ title: string; message: string } | null>(null);
 
+  const requireLegal = () => {
+    if (acceptedLegal) return true;
+    setModal({ title: t('signup.failedTitle'), message: t('signup.mustAccept') });
+    return false;
+  };
+
   const onSubmit = async () => {
+    if (!requireLegal()) return;
     if (password.length < 8) {
       setModal({ title: t('signup.weakTitle'), message: t('signup.weakMsg') });
       return;
@@ -48,6 +57,7 @@ export default function SignupScreen() {
   };
 
   const onGoogle = async () => {
+    if (!requireLegal()) return;
     setGoogleLoading(true);
     try {
       await signInWithGoogle(signIn);
@@ -142,6 +152,42 @@ export default function SignupScreen() {
                   </Pressable>
                 </View>
               </View>
+
+              <Pressable
+                onPress={() => setAcceptedLegal((v) => !v)}
+                style={styles.legalRow}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: acceptedLegal }}
+              >
+                <View style={[styles.checkbox, acceptedLegal && styles.checkboxOn]}>
+                  {acceptedLegal ? (
+                    <Ionicons name="checkmark" size={14} color={colors.onPrimary} />
+                  ) : null}
+                </View>
+                <Text style={styles.legalText}>
+                  {t('signup.acceptLegal')}{' '}
+                  <Text
+                    style={styles.legalLink}
+                    onPress={() => router.push(paths.legalTerms)}
+                  >
+                    {t('signup.terms')}
+                  </Text>
+                  {' · '}
+                  <Text
+                    style={styles.legalLink}
+                    onPress={() => router.push(paths.legalPrivacy)}
+                  >
+                    {t('signup.privacy')}
+                  </Text>
+                  {' · '}
+                  <Text
+                    style={styles.legalLink}
+                    onPress={() => router.push(paths.legalCommunity)}
+                  >
+                    {t('signup.community')}
+                  </Text>
+                </Text>
+              </Pressable>
 
               <Pressable
                 onPress={() => void onSubmit()}
@@ -285,5 +331,38 @@ const styles = {
     flex: 1,
     height: 1,
     backgroundColor: colors.outlineVariant,
+  },
+  legalRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'flex-start' as const,
+    gap: 12,
+    marginTop: 4,
+  },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: colors.outlineVariant,
+    backgroundColor: colors.card,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    marginTop: 2,
+  },
+  checkboxOn: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  legalText: {
+    flex: 1,
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.muted,
+  },
+  legalLink: {
+    color: colors.primaryContainer,
+    fontFamily: fonts.label,
+    fontSize: 13,
   },
 };
