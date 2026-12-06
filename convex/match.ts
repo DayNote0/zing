@@ -62,6 +62,7 @@ export const enqueue = mutation({
       v.union(v.literal('any'), v.literal('male'), v.literal('female')),
     ),
     countryFilter: v.optional(v.string()),
+    languageFilter: v.optional(v.string()),
     mode: v.optional(v.union(v.literal('video'), v.literal('audio'))),
   },
   handler: async (ctx, args) => {
@@ -75,15 +76,22 @@ export const enqueue = mutation({
       .unique();
     if (existing) return { status: 'waiting' as const };
 
-    const lookingFor = args.lookingFor ?? profile.lookingFor;
+    // Prefer explicit client filter choice over profile default for billing.
+    const lookingFor = args.lookingFor ?? 'any';
     const countryFilter =
       args.countryFilter && args.countryFilter !== 'ANY'
         ? args.countryFilter
         : undefined;
+    const languageFilter =
+      args.languageFilter && args.languageFilter !== 'ANY'
+        ? args.languageFilter
+        : undefined;
     const mode = args.mode ?? 'video';
 
-    const cost =
-      lookingFor !== 'any' || countryFilter ? FILTER_FLAT_COST : 0;
+    // Any active filter → flat 10 coins per search.
+    const hasFilter =
+      lookingFor !== 'any' || !!countryFilter || !!languageFilter;
+    const cost = hasFilter ? FILTER_FLAT_COST : 0;
 
     let coins = coinBalance(profile);
     if (cost > 0) {
@@ -96,7 +104,7 @@ export const enqueue = mutation({
         userId,
         delta: -cost,
         reason: 'match_filter',
-        meta: JSON.stringify({ lookingFor, countryFilter }),
+        meta: JSON.stringify({ lookingFor, countryFilter, languageFilter }),
         createdAt: Date.now(),
       });
     } else if (profile.coins === undefined) {

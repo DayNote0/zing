@@ -132,6 +132,7 @@ export default function CallScreen() {
       const result = await enqueue({
         lookingFor: filters.lookingFor,
         countryFilter: filters.country === 'ANY' ? undefined : filters.country,
+        languageFilter: filters.language === 'ANY' ? undefined : filters.language,
         mode: 'video',
       });
 

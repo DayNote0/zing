@@ -5,6 +5,7 @@ const KEY = 'zing_match_filters';
 export type MatchFilters = {
   lookingFor: 'any' | 'male' | 'female';
   country: string;
+  language: string;
 };
 
 export async function saveMatchFilters(filters: MatchFilters): Promise<void> {
@@ -18,15 +19,28 @@ export async function saveMatchFilters(filters: MatchFilters): Promise<void> {
 export async function loadMatchFilters(): Promise<MatchFilters> {
   try {
     const raw = await SecureStore.getItemAsync(KEY);
-    if (!raw) return { lookingFor: 'any', country: 'ANY' };
+    if (!raw) return { lookingFor: 'any', country: 'ANY', language: 'ANY' };
     const parsed = JSON.parse(raw) as Partial<MatchFilters>;
     const lookingFor =
       parsed.lookingFor === 'male' || parsed.lookingFor === 'female'
         ? parsed.lookingFor
         : 'any';
     const country = typeof parsed.country === 'string' ? parsed.country : 'ANY';
-    return { lookingFor, country };
+    const language = typeof parsed.language === 'string' ? parsed.language : 'ANY';
+    return { lookingFor, country, language };
   } catch {
-    return { lookingFor: 'any', country: 'ANY' };
+    return { lookingFor: 'any', country: 'ANY', language: 'ANY' };
   }
+}
+
+export function matchFilterCost(filters: {
+  lookingFor: string;
+  country: string;
+  language?: string;
+}): number {
+  const hasFilter =
+    filters.lookingFor !== 'any' ||
+    (filters.country !== 'ANY' && !!filters.country) ||
+    (!!filters.language && filters.language !== 'ANY');
+  return hasFilter ? 10 : 0;
 }

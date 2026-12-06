@@ -18,7 +18,7 @@ import { Chip, CoinPill } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { COUNTRIES, countryFlag } from '@/constants/countries';
 import { colors, FILTER_FLAT_COST, fonts, radii, spacing } from '@/constants/theme';
-import { saveMatchFilters } from '@/lib/matchFilters';
+import { matchFilterCost, saveMatchFilters } from '@/lib/matchFilters';
 import { paths } from '@/lib/paths';
 import { useT } from '@/lib/i18n';
 
@@ -65,14 +65,8 @@ export default function VideoDiscoveryScreen() {
   }, [isAuthenticated, ensureCoins]);
 
   useEffect(() => {
-    if (me?.profile?.lookingFor) {
-      setLookingFor(me.profile.lookingFor);
-    }
-  }, [me?.profile?.lookingFor]);
-
-  useEffect(() => {
-    void saveMatchFilters({ lookingFor, country });
-  }, [lookingFor, country]);
+    void saveMatchFilters({ lookingFor, country, language });
+  }, [lookingFor, country, language]);
 
   useEffect(() => {
     if (!permission?.granted && permission?.canAskAgain) {
@@ -121,10 +115,10 @@ export default function VideoDiscoveryScreen() {
     };
   }, [isAuthenticated, leaveQueue]);
 
-  const filterCost = useMemo(() => {
-    const hasFilter = lookingFor !== 'any' || country !== 'ANY';
-    return hasFilter ? FILTER_FLAT_COST : 0;
-  }, [lookingFor, country]);
+  const filterCost = useMemo(
+    () => matchFilterCost({ lookingFor, country, language }),
+    [lookingFor, country, language],
+  );
 
   const filterSummary = useMemo(() => {
     const parts: string[] = [];
@@ -152,10 +146,11 @@ export default function VideoDiscoveryScreen() {
   const onStart = async () => {
     setBusy(true);
     try {
-      await saveMatchFilters({ lookingFor, country });
+      await saveMatchFilters({ lookingFor, country, language });
       const result = await enqueue({
         lookingFor,
         countryFilter: country === 'ANY' ? undefined : country,
+        languageFilter: language === 'ANY' ? undefined : language,
         mode: 'video',
       });
       if (result.status === 'matched') {
