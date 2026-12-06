@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.28)',
-    zIndex: 30,
+    zIndex: 45,
     backgroundColor: '#111',
   },
 });

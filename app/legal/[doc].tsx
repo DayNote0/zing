@@ -49,16 +49,17 @@ export default function LegalDocScreen() {
               {content.updated}
             </Text>
             {content.sections.map((section) => (
-              <View key={section.heading} style={{ gap: 8 }}>
-                <Text style={{ fontFamily: fonts.title, fontSize: 17, color: colors.text }}>
+              <View key={section.heading} style={{ gap: 10 }}>
+                <Text style={{ fontFamily: fonts.title, fontSize: 18, color: colors.text }}>
                   {section.heading}
                 </Text>
                 <Text
                   style={{
                     fontFamily: fonts.body,
                     fontSize: 15,
-                    lineHeight: 22,
-                    color: colors.muted,
+                    lineHeight: 24,
+                    color: colors.text,
+                    opacity: 0.82,
                   }}
                 >
                   {section.body}

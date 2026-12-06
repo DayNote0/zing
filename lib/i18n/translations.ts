@@ -76,11 +76,12 @@ const tr: TranslationDict = {
   'signup.failedTitle': 'Kayıt başarısız',
   'signup.failedMsg': 'Başka bir e-posta dene',
   'signup.googleFailedMsg': 'Google ile kayıt başarısız. Tekrar dene.',
-  'signup.acceptLegal': 'Kayıt olarak Kullanım Koşulları, Gizlilik Politikası ve Topluluk Kuralları’nı kabul ederim.',
-  'signup.mustAccept': 'Devam etmek için sözleşmeleri kabul etmelisin.',
+  'signup.acceptLegal': 'Okudum, onayladım.',
+  'signup.mustAccept': 'Devam etmek için “Okudum, onayladım” kutusunu işaretle.',
   'signup.terms': 'Kullanım Koşulları',
-  'signup.privacy': 'Gizlilik',
-  'signup.community': 'Topluluk',
+  'signup.privacy': 'Gizlilik Politikası',
+  'signup.community': 'Topluluk Kuralları',
+  'signup.legalLinks': 'Sözleşmeleri oku:',
 
   'onboarding.nameTitle': 'Adın ne?',
   'onboarding.nameSub': 'Video eşleşmelerinde ilk adın görünür.',
@@ -285,6 +286,7 @@ const tr: TranslationDict = {
   'call.finding': 'Birini arıyoruz…',
   'call.findingSub': 'Yeni bir eşleşme bulunuyor',
   'call.cancelSearch': 'Aramayı iptal et',
+  'call.exit': 'Çık',
   'call.nextFailed': 'Yeni arama başlatılamadı',
 };
 
@@ -358,11 +360,12 @@ const en: TranslationDict = {
   'signup.failedTitle': 'Sign up failed',
   'signup.failedMsg': 'Try another email',
   'signup.googleFailedMsg': 'Google sign-up failed. Try again.',
-  'signup.acceptLegal': 'By signing up I agree to the Terms of Service, Privacy Policy, and Community Guidelines.',
-  'signup.mustAccept': 'Please accept the agreements to continue.',
-  'signup.terms': 'Terms',
-  'signup.privacy': 'Privacy',
-  'signup.community': 'Community',
+  'signup.acceptLegal': 'I have read and approve.',
+  'signup.mustAccept': 'Please check “I have read and approve” to continue.',
+  'signup.terms': 'Terms of Service',
+  'signup.privacy': 'Privacy Policy',
+  'signup.community': 'Community Guidelines',
+  'signup.legalLinks': 'Read the agreements:',
 
   'onboarding.nameTitle': "What's your name?",
   'onboarding.nameSub': 'People will see your first name when you match on video.',
@@ -567,6 +570,7 @@ const en: TranslationDict = {
   'call.finding': 'Finding someone…',
   'call.findingSub': 'Looking for a new match',
   'call.cancelSearch': 'Cancel search',
+  'call.exit': 'Exit',
   'call.nextFailed': 'Could not start a new search',
 };
 
@@ -640,11 +644,12 @@ const ru: TranslationDict = {
   'signup.failedTitle': 'Ошибка регистрации',
   'signup.failedMsg': 'Попробуйте другой email',
   'signup.googleFailedMsg': 'Не удалось зарегистрироваться через Google. Попробуйте снова.',
-  'signup.acceptLegal': 'Регистрируясь, я принимаю Условия использования, Политику конфиденциальности и Правила сообщества.',
-  'signup.mustAccept': 'Чтобы продолжить, примите соглашения.',
-  'signup.terms': 'Условия',
-  'signup.privacy': 'Конфиденциальность',
-  'signup.community': 'Сообщество',
+  'signup.acceptLegal': 'Прочитал(а) и подтверждаю.',
+  'signup.mustAccept': 'Отметьте «Прочитал(а) и подтверждаю», чтобы продолжить.',
+  'signup.terms': 'Условия использования',
+  'signup.privacy': 'Политика конфиденциальности',
+  'signup.community': 'Правила сообщества',
+  'signup.legalLinks': 'Читать документы:',
 
   'onboarding.nameTitle': 'Как тебя зовут?',
   'onboarding.nameSub': 'Имя увидят при видео-матче.',
@@ -849,6 +854,7 @@ const ru: TranslationDict = {
   'call.finding': 'Ищем кого-то…',
   'call.findingSub': 'Ищем новый матч',
   'call.cancelSearch': 'Отменить поиск',
+  'call.exit': 'Выйти',
   'call.nextFailed': 'Не удалось начать новый поиск',
 };
 

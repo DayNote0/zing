@@ -153,41 +153,35 @@ export default function SignupScreen() {
                 </View>
               </View>
 
-              <Pressable
-                onPress={() => setAcceptedLegal((v) => !v)}
-                style={styles.legalRow}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: acceptedLegal }}
-              >
-                <View style={[styles.checkbox, acceptedLegal && styles.checkboxOn]}>
-                  {acceptedLegal ? (
-                    <Ionicons name="checkmark" size={14} color={colors.onPrimary} />
-                  ) : null}
+              <View style={styles.legalBlock}>
+                <Text style={styles.legalLinksLabel}>{t('signup.legalLinks')}</Text>
+                <View style={styles.legalLinksRow}>
+                  <Pressable onPress={() => router.push(paths.legalTerms)}>
+                    <Text style={styles.legalLink}>{t('signup.terms')}</Text>
+                  </Pressable>
+                  <Text style={styles.legalDot}>·</Text>
+                  <Pressable onPress={() => router.push(paths.legalPrivacy)}>
+                    <Text style={styles.legalLink}>{t('signup.privacy')}</Text>
+                  </Pressable>
+                  <Text style={styles.legalDot}>·</Text>
+                  <Pressable onPress={() => router.push(paths.legalCommunity)}>
+                    <Text style={styles.legalLink}>{t('signup.community')}</Text>
+                  </Pressable>
                 </View>
-                <Text style={styles.legalText}>
-                  {t('signup.acceptLegal')}{' '}
-                  <Text
-                    style={styles.legalLink}
-                    onPress={() => router.push(paths.legalTerms)}
-                  >
-                    {t('signup.terms')}
-                  </Text>
-                  {' · '}
-                  <Text
-                    style={styles.legalLink}
-                    onPress={() => router.push(paths.legalPrivacy)}
-                  >
-                    {t('signup.privacy')}
-                  </Text>
-                  {' · '}
-                  <Text
-                    style={styles.legalLink}
-                    onPress={() => router.push(paths.legalCommunity)}
-                  >
-                    {t('signup.community')}
-                  </Text>
-                </Text>
-              </Pressable>
+                <Pressable
+                  onPress={() => setAcceptedLegal((v) => !v)}
+                  style={styles.legalRow}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: acceptedLegal }}
+                >
+                  <View style={[styles.checkbox, acceptedLegal && styles.checkboxOn]}>
+                    {acceptedLegal ? (
+                      <Ionicons name="checkmark" size={14} color={colors.onPrimary} />
+                    ) : null}
+                  </View>
+                  <Text style={styles.legalText}>{t('signup.acceptLegal')}</Text>
+                </Pressable>
+              </View>
 
               <Pressable
                 onPress={() => void onSubmit()}
@@ -332,22 +326,40 @@ const styles = {
     height: 1,
     backgroundColor: colors.outlineVariant,
   },
-  legalRow: {
-    flexDirection: 'row' as const,
-    alignItems: 'flex-start' as const,
-    gap: 12,
+  legalBlock: {
+    gap: 10,
     marginTop: 4,
   },
+  legalLinksLabel: {
+    fontFamily: fonts.label,
+    fontSize: 12,
+    color: colors.muted,
+  },
+  legalLinksRow: {
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
+    alignItems: 'center' as const,
+    gap: 6,
+  },
+  legalDot: {
+    color: colors.muted,
+    fontSize: 13,
+  },
+  legalRow: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: 12,
+    paddingVertical: 4,
+  },
   checkbox: {
-    width: 22,
-    height: 22,
+    width: 24,
+    height: 24,
     borderRadius: 6,
     borderWidth: 1.5,
     borderColor: colors.outlineVariant,
     backgroundColor: colors.card,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
-    marginTop: 2,
   },
   checkboxOn: {
     backgroundColor: colors.primary,
@@ -355,14 +367,15 @@ const styles = {
   },
   legalText: {
     flex: 1,
-    fontFamily: fonts.body,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.muted,
+    fontFamily: fonts.label,
+    fontSize: 15,
+    lineHeight: 20,
+    color: colors.text,
   },
   legalLink: {
     color: colors.primaryContainer,
     fontFamily: fonts.label,
     fontSize: 13,
+    textDecorationLine: 'underline' as const,
   },
 };
