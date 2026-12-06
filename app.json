@@ -11,16 +11,21 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.eyvazco.zing",
+      "buildNumber": "1",
+      "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
         "NSCameraUsageDescription": "Zing needs the camera for video calls.",
         "NSMicrophoneUsageDescription": "Zing needs the microphone for voice and video calls.",
         "NSPhotoLibraryUsageDescription": "Zing needs photo access to send images to friends.",
-        "NSPhotoLibraryAddUsageDescription": "Zing may save shared photos to your library."
+        "NSPhotoLibraryAddUsageDescription": "Zing may save shared photos to your library.",
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": ["audio"]
       },
       "bitcode": false
     },
     "android": {
       "package": "com.eyvazco.zing",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#000000",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -50,6 +55,7 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
+      "./plugins/withReactCodegenRaceFix.js",
       "expo-router",
       "expo-secure-store",
       "expo-dev-client",
