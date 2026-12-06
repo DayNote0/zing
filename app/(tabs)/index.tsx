@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useConvexAuth, useMutation, useQuery } from 'convex/react';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useRouter, useSegments } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AppState,
@@ -18,6 +18,7 @@ import { Chip, CoinPill } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { COUNTRIES, countryFlag } from '@/constants/countries';
 import { colors, FILTER_FLAT_COST, fonts, radii, spacing } from '@/constants/theme';
+import { saveMatchFilters } from '@/lib/matchFilters';
 import { paths } from '@/lib/paths';
 import { useT } from '@/lib/i18n';
 
@@ -56,6 +57,7 @@ export default function VideoDiscoveryScreen() {
   } | null>(null);
   const navigatedCall = useRef<string | null>(null);
   const insets = useSafeAreaInsets();
+  const segments = useSegments();
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -67,6 +69,10 @@ export default function VideoDiscoveryScreen() {
       setLookingFor(me.profile.lookingFor);
     }
   }, [me?.profile?.lookingFor]);
+
+  useEffect(() => {
+    void saveMatchFilters({ lookingFor, country });
+  }, [lookingFor, country]);
 
   useEffect(() => {
     if (!permission?.granted && permission?.canAskAgain) {
@@ -81,11 +87,21 @@ export default function VideoDiscoveryScreen() {
       return;
     }
     if (navigatedCall.current === callId) return;
+    // Call screen owns swipe-to-next / replace — don't stack another modal.
+    if (segments[0] === 'call') {
+      navigatedCall.current = callId;
+      return;
+    }
     navigatedCall.current = callId;
     router.push(
       `/call/${callId}?matchSessionId=${status!.activeMatch!.matchSessionId}`,
     );
-  }, [status?.activeMatch?.callSessionId, status?.activeMatch?.matchSessionId, router]);
+  }, [
+    status?.activeMatch?.callSessionId,
+    status?.activeMatch?.matchSessionId,
+    router,
+    segments,
+  ]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -136,6 +152,7 @@ export default function VideoDiscoveryScreen() {
   const onStart = async () => {
     setBusy(true);
     try {
+      await saveMatchFilters({ lookingFor, country });
       const result = await enqueue({
         lookingFor,
         countryFilter: country === 'ANY' ? undefined : country,

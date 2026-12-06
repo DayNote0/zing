@@ -266,6 +266,11 @@ const tr: TranslationDict = {
   'call.addFriend': 'Arkadaş ekle',
   'call.report': 'Bildir',
   'call.cameraOff': 'Kamera kapalı',
+  'call.swipeNext': 'Sonraki için aşağı kaydır',
+  'call.finding': 'Birini arıyoruz…',
+  'call.findingSub': 'Yeni bir eşleşme bulunuyor',
+  'call.cancelSearch': 'Aramayı iptal et',
+  'call.nextFailed': 'Yeni arama başlatılamadı',
 };
 
 const en: TranslationDict = {
@@ -528,6 +533,11 @@ const en: TranslationDict = {
   'call.addFriend': 'Add friend',
   'call.report': 'Report',
   'call.cameraOff': 'Camera off',
+  'call.swipeNext': 'Swipe down for next',
+  'call.finding': 'Finding someone…',
+  'call.findingSub': 'Looking for a new match',
+  'call.cancelSearch': 'Cancel search',
+  'call.nextFailed': 'Could not start a new search',
 };
 
 const ru: TranslationDict = {
@@ -790,6 +800,11 @@ const ru: TranslationDict = {
   'call.addFriend': 'В друзья',
   'call.report': 'Жалоба',
   'call.cameraOff': 'Камера выкл.',
+  'call.swipeNext': 'Смахните вниз для следующего',
+  'call.finding': 'Ищем кого-то…',
+  'call.findingSub': 'Ищем новый матч',
+  'call.cancelSearch': 'Отменить поиск',
+  'call.nextFailed': 'Не удалось начать новый поиск',
 };
 
 export const translations: Record<AppLanguage, TranslationDict> = { tr, en, ru };

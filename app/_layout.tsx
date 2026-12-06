@@ -13,12 +13,13 @@ import { useEffect, useRef } from 'react';
 import { ConvexAuthProvider } from '@convex-dev/auth/react';
 import { useConvexAuth, useMutation, useQuery } from 'convex/react';
 import * as SecureStore from 'expo-secure-store';
-import { AppState, Platform } from 'react-native';
+import { AppState, Platform, Pressable, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useAuthActions } from '@convex-dev/auth/react';
 import { convex } from '@/lib/convex';
 import { api } from '@/convex/_generated/api';
-import { colors } from '@/constants/theme';
+import { colors, fonts, spacing } from '@/constants/theme';
 import { paths } from '@/lib/paths';
 import { LanguageProvider } from '@/lib/i18n';
 
@@ -67,6 +68,7 @@ export default function RootLayout() {
 
 function AuthGate() {
   const { isAuthenticated, isLoading } = useConvexAuth();
+  const { signOut } = useAuthActions();
   const me = useQuery(api.profiles.me, isAuthenticated ? {} : 'skip');
   const setOnline = useMutation(api.profiles.setOnline);
   const pausePresence = useMutation(api.match.pausePresence);
@@ -109,6 +111,7 @@ function AuthGate() {
       return;
     }
     if (isAuthenticated && me === undefined) return;
+    if (isAuthenticated && me?.banned) return;
     if (isAuthenticated && me && !me.profile && !inOnboarding) {
       router.replace('/onboarding');
       return;
@@ -117,6 +120,43 @@ function AuthGate() {
       router.replace('/(tabs)');
     }
   }, [isAuthenticated, isLoading, me, segments, router]);
+
+  if (isAuthenticated && me?.banned) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: colors.bg,
+          paddingHorizontal: spacing.xl,
+          justifyContent: 'center',
+          gap: spacing.md,
+        }}
+      >
+        <Text style={{ fontFamily: fonts.headline, fontSize: 28, color: colors.text }}>
+          Hesap askıya alındı
+        </Text>
+        <Text style={{ fontFamily: fonts.body, fontSize: 15, color: colors.muted, lineHeight: 22 }}>
+          {me.banReason
+            ? `Sebep: ${me.banReason}`
+            : 'Hesabın güvenlik politikaları nedeniyle banlandı.'}
+        </Text>
+        <Pressable
+          onPress={() => void signOut()}
+          style={{
+            marginTop: spacing.lg,
+            backgroundColor: colors.primary,
+            borderRadius: 999,
+            paddingVertical: 14,
+            alignItems: 'center',
+          }}
+        >
+          <Text style={{ color: colors.onPrimary, fontFamily: fonts.label, fontSize: 15 }}>
+            Çıkış yap
+          </Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   return (
     <Stack
@@ -135,6 +175,7 @@ function AuthGate() {
       <Stack.Screen name="edit-profile" options={{ headerShown: false }} />
       <Stack.Screen name="shop" options={{ headerShown: false }} />
       <Stack.Screen name="settings" options={{ headerShown: false }} />
+      <Stack.Screen name="admin" options={{ headerShown: false }} />
       <Stack.Screen
         name="call/[callSessionId]"
         options={{ headerShown: false, presentation: 'fullScreenModal' }}

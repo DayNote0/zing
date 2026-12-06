@@ -44,9 +44,13 @@ function PulseRing({ delay, size }: { delay: number; size: number }) {
 export function ConnectingOverlay({
   peerName,
   statusText,
+  title,
+  mark = 'Z',
 }: {
   peerName?: string | null;
   statusText?: string | null;
+  title?: string | null;
+  mark?: string;
 }) {
   const glow = useSharedValue(0.4);
 
@@ -73,10 +77,10 @@ export function ConnectingOverlay({
         <PulseRing delay={500} size={220} />
         <PulseRing delay={1000} size={220} />
         <Animated.View style={[styles.core, coreStyle]}>
-          <Text style={styles.coreMark}>A</Text>
+          <Text style={styles.coreMark}>{mark}</Text>
         </Animated.View>
       </View>
-      <Text style={styles.title}>{peerName ?? 'Matching…'}</Text>
+      <Text style={styles.title}>{title ?? peerName ?? 'Matching…'}</Text>
       <Text style={styles.sub}>
         {statusText ?? 'Peer bağlantısı kuruluyor'}
       </Text>

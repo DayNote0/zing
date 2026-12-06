@@ -10,4 +10,5 @@ export const paths = {
   settingsLanguage: '/settings/language' as Href,
   editProfile: '/edit-profile' as Href,
   shop: '/shop' as const,
+  admin: '/admin' as Href,
 } as const;

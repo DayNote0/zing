@@ -1,7 +1,14 @@
 import { getAuthUserId } from '@convex-dev/auth/server';
 import { v } from 'convex/values';
 import { mutation, query } from './_generated/server';
-import { areBlocked, getProfileByUserId, requireUserId } from './lib';
+import {
+  areBlocked,
+  getActiveBan,
+  getProfileByUserId,
+  isAdminUser,
+  logPresence,
+  requireUserId,
+} from './lib';
 
 function shuffleWithSeed<T>(items: T[], seed: number): T[] {
   const arr = [...items];
@@ -20,7 +27,19 @@ export const me = query({
     const userId = await getAuthUserId(ctx);
     if (!userId) return null;
     const profile = await getProfileByUserId(ctx, userId);
-    if (!profile) return { userId, profile: null, avatarUrl: null, coins: 0 };
+    const ban = await getActiveBan(ctx, userId);
+    const isAdmin = await isAdminUser(ctx, userId);
+    if (!profile) {
+      return {
+        userId,
+        profile: null,
+        avatarUrl: null,
+        coins: 0,
+        isAdmin,
+        banned: !!ban,
+        banReason: ban?.reason ?? null,
+      };
+    }
     const avatarUrl = profile.avatarStorageId
       ? await ctx.storage.getUrl(profile.avatarStorageId)
       : null;
@@ -29,6 +48,9 @@ export const me = query({
       profile,
       avatarUrl,
       coins: profile.coins ?? 100,
+      isAdmin,
+      banned: !!ban,
+      banReason: ban?.reason ?? null,
     };
   },
 });
@@ -152,12 +174,26 @@ export const setOnline = mutation({
   args: { online: v.boolean() },
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
+    const ban = await getActiveBan(ctx, userId);
+    if (ban && args.online) {
+      const profile = await getProfileByUserId(ctx, userId);
+      if (profile?.online) {
+        await ctx.db.patch(profile._id, { online: false, lastSeenAt: Date.now() });
+        await logPresence(ctx, userId, 'offline');
+      }
+      return;
+    }
     const profile = await getProfileByUserId(ctx, userId);
     if (!profile) return;
+    if (profile.online === args.online) {
+      await ctx.db.patch(profile._id, { lastSeenAt: Date.now() });
+      return;
+    }
     await ctx.db.patch(profile._id, {
       online: args.online,
       lastSeenAt: Date.now(),
     });
+    await logPresence(ctx, userId, args.online ? 'online' : 'offline');
   },
 });
 
@@ -187,6 +223,7 @@ export const reportUser = mutation({
       reportedId: args.userId,
       reason,
       sessionId: args.sessionId,
+      status: 'open',
     });
 
     if (args.alsoBlock) {
@@ -220,6 +257,7 @@ export const blockUser = mutation({
         reporterId: me,
         reportedId: args.userId,
         reason: args.reason,
+        status: 'open',
       });
     }
   },

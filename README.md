@@ -31,17 +31,15 @@ Telefona yukle; PC'de `npm start` (dev-client), ayni Wi-Fi.
 
 ## Google giriş
 
-1. [Google Cloud Console](https://console.cloud.google.com/apis/credentials) → OAuth client (**Web application**)
-2. Authorized redirect URI:
-   `https://optimistic-partridge-307.convex.site/api/auth/callback/google`
-3. Convex env:
+Firebase proje: `zing-80b51` (apps: Web / Android `com.eyvazco.zing` / iOS `com.eyvazco.zing`).
 
-```powershell
-npx convex env set AUTH_GOOGLE_ID "<client-id>"
-npx convex env set AUTH_GOOGLE_SECRET "<client-secret>"
-```
+`AUTH_GOOGLE_ID` + `AUTH_GOOGLE_SECRET` + `EXPO_URL=zing://` Convex’e yazıldı.
 
-`EXPO_URL` zaten `zing://` olarak ayarlı.
+**Tek manuel adım** — [Google Cloud → Credentials](https://console.cloud.google.com/apis/credentials?project=zing-80b51) içinde Web client’a Authorized redirect URI ekle:
+
+`https://optimistic-partridge-307.convex.site/api/auth/callback/google`
+
+Client ID: `727138504211-bhsa7orngtcirn7rlh13j93mbib51tjq.apps.googleusercontent.com`
 
 ## Notlar
 

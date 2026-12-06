@@ -18,6 +18,7 @@ export default defineSchema({
     coins: v.optional(v.number()),
     online: v.boolean(),
     lastSeenAt: v.number(),
+    role: v.optional(v.union(v.literal('user'), v.literal('admin'))),
   })
     .index('by_userId', ['userId'])
     .index('by_online', ['online']),
@@ -34,7 +35,40 @@ export default defineSchema({
     reportedId: v.id('users'),
     reason: v.string(),
     sessionId: v.optional(v.string()),
-  }).index('by_reported', ['reportedId']),
+    status: v.optional(
+      v.union(
+        v.literal('open'),
+        v.literal('reviewed'),
+        v.literal('dismissed'),
+        v.literal('actioned'),
+      ),
+    ),
+    reviewedBy: v.optional(v.id('users')),
+    reviewedAt: v.optional(v.number()),
+    adminNote: v.optional(v.string()),
+  })
+    .index('by_reported', ['reportedId'])
+    .index('by_status', ['status']),
+
+  bans: defineTable({
+    userId: v.id('users'),
+    bannedBy: v.id('users'),
+    reason: v.string(),
+    createdAt: v.number(),
+    active: v.boolean(),
+    liftedAt: v.optional(v.number()),
+    liftedBy: v.optional(v.id('users')),
+  })
+    .index('by_user', ['userId'])
+    .index('by_active', ['active']),
+
+  presenceEvents: defineTable({
+    userId: v.id('users'),
+    type: v.union(v.literal('online'), v.literal('offline')),
+    at: v.number(),
+  })
+    .index('by_at', ['at'])
+    .index('by_user_at', ['userId', 'at']),
 
   friendRequests: defineTable({
     fromUserId: v.id('users'),
@@ -63,6 +97,7 @@ export default defineSchema({
     lastMessageAt: v.number(),
     lastMessagePreview: v.optional(v.string()),
     lastMessageSenderId: v.optional(v.id('users')),
+    kind: v.optional(v.union(v.literal('friend'), v.literal('support'))),
   }).index('by_lastMessageAt', ['lastMessageAt']),
 
   conversationReads: defineTable({

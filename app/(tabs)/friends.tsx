@@ -62,7 +62,7 @@ export default function MessagesScreen() {
 
       <FlatList
         data={filtered}
-        keyExtractor={(item) => item.friendshipId}
+        keyExtractor={(item) => item.rowId}
         contentContainerStyle={{ paddingBottom: insets.bottom + 100, paddingTop: spacing.sm }}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
@@ -77,12 +77,34 @@ export default function MessagesScreen() {
             <Avatar name={item.displayName} uri={item.avatarUrl} online={item.online} />
             <View style={styles.rowBody}>
               <View style={styles.rowTop}>
-                <Text
-                  style={[styles.rowName, item.unreadCount ? styles.rowNameUnread : null]}
-                  numberOfLines={1}
-                >
-                  {item.displayName}
-                </Text>
+                <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text
+                    style={[styles.rowName, item.unreadCount ? styles.rowNameUnread : null]}
+                    numberOfLines={1}
+                  >
+                    {item.displayName}
+                  </Text>
+                  {item.isSupport ? (
+                    <View
+                      style={{
+                        backgroundColor: colors.secondaryContainer,
+                        paddingHorizontal: 6,
+                        paddingVertical: 2,
+                        borderRadius: 999,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontFamily: fonts.label,
+                          fontSize: 10,
+                          color: colors.onSecondaryContainer,
+                        }}
+                      >
+                        Support
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
                 <Text style={styles.rowTime}>{formatTime(item.lastMessageAt)}</Text>
               </View>
               <View style={styles.rowBottom}>

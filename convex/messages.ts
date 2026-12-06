@@ -1,6 +1,12 @@
 import { v } from 'convex/values';
 import { mutation, query } from './_generated/server';
-import { areBlocked, getProfileByUserId, requireUserId } from './lib';
+import {
+  areBlocked,
+  getActiveBan,
+  getProfileByUserId,
+  isAdminUser,
+  requireUserId,
+} from './lib';
 
 export const conversationPeer = query({
   args: { conversationId: v.id('conversations') },
@@ -17,11 +23,15 @@ export const conversationPeer = query({
     const avatarUrl = profile.avatarStorageId
       ? await ctx.storage.getUrl(profile.avatarStorageId)
       : null;
+    const isSupport = conversation.kind === 'support';
+    const iAmAdmin = await isAdminUser(ctx, me);
     return {
       userId: peerId,
-      displayName: profile.displayName,
+      displayName: isSupport && !iAmAdmin ? 'Zing Support' : profile.displayName,
+      peerName: profile.displayName,
       avatarUrl,
       online: profile.online,
+      isSupport,
     };
   },
 });
@@ -60,8 +70,13 @@ export const sendText = mutation({
     if (!conversation || !conversation.participantIds.includes(me)) {
       throw new Error('Conversation not found');
     }
+    const isSupport = conversation.kind === 'support';
+    if (!isSupport && (await getActiveBan(ctx, me))) {
+      throw new Error('Account banned');
+    }
     const other = conversation.participantIds.find((id) => id !== me);
-    if (other && (await areBlocked(ctx, me, other))) {
+    const supportOrAdmin = isSupport || (await isAdminUser(ctx, me));
+    if (other && !supportOrAdmin && (await areBlocked(ctx, me, other))) {
       throw new Error('Cannot message this user');
     }
     const text = args.text.trim();
@@ -100,8 +115,13 @@ export const sendImage = mutation({
     if (!conversation || !conversation.participantIds.includes(me)) {
       throw new Error('Conversation not found');
     }
+    const isSupport = conversation.kind === 'support';
+    if (!isSupport && (await getActiveBan(ctx, me))) {
+      throw new Error('Account banned');
+    }
     const other = conversation.participantIds.find((id) => id !== me);
-    if (other && (await areBlocked(ctx, me, other))) {
+    const supportOrAdmin = isSupport || (await isAdminUser(ctx, me));
+    if (other && !supportOrAdmin && (await areBlocked(ctx, me, other))) {
       throw new Error('Cannot message this user');
     }
     const messageId = await ctx.db.insert('messages', {

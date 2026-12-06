@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "727138504211",
+    "project_id": "zing-80b51",
+    "storage_bucket": "zing-80b51.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:727138504211:android:e564dcb40e3b14199e39e6",
+        "android_client_info": {
+          "package_name": "com.eyvazco.zing"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "727138504211-bhsa7orngtcirn7rlh13j93mbib51tjq.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDxdHGUBA0SDxJ9n6YPmKG8aRxwGnZTTdo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "727138504211-bhsa7orngtcirn7rlh13j93mbib51tjq.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "727138504211-7grjmtvo412cvtn26qic5kv7f59ou8dr.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.eyvazco.zing"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

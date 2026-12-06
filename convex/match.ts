@@ -3,9 +3,11 @@ import { v } from 'convex/values';
 import { mutation, query } from './_generated/server';
 import {
   areBlocked,
+  assertNotBanned,
   coinBalance,
   genderMatches,
   getProfileByUserId,
+  logPresence,
   requireUserId,
 } from './lib';
 
@@ -63,7 +65,7 @@ export const enqueue = mutation({
     mode: v.optional(v.union(v.literal('video'), v.literal('audio'))),
   },
   handler: async (ctx, args) => {
-    const userId = await requireUserId(ctx);
+    const userId = await assertNotBanned(ctx);
     const profile = await getProfileByUserId(ctx, userId);
     if (!profile) throw new Error('Create your profile first');
 
@@ -214,11 +216,12 @@ export const pausePresence = mutation({
       .unique();
     if (queue) await ctx.db.delete(queue._id);
     const profile = await getProfileByUserId(ctx, userId);
-    if (profile) {
+    if (profile?.online) {
       await ctx.db.patch(profile._id, {
         online: false,
         lastSeenAt: Date.now(),
       });
+      await logPresence(ctx, userId, 'offline');
     }
   },
 });
@@ -287,11 +290,12 @@ export const disconnectEverywhere = mutation({
     }
 
     const profile = await getProfileByUserId(ctx, userId);
-    if (profile) {
+    if (profile?.online) {
       await ctx.db.patch(profile._id, {
         online: false,
         lastSeenAt: Date.now(),
       });
+      await logPresence(ctx, userId, 'offline');
     }
   },
 });

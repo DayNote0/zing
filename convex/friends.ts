@@ -5,6 +5,7 @@ import {
   areBlocked,
   getFriendship,
   getProfileByUserId,
+  isAdminUser,
   orderedPair,
   requireUserId,
 } from './lib';
@@ -98,6 +99,7 @@ export const listFriends = query({
   handler: async (ctx) => {
     const me = await getAuthUserId(ctx);
     if (!me) return [];
+    const iAmAdmin = await isAdminUser(ctx, me);
     const asA = await ctx.db
       .query('friendships')
       .withIndex('by_userA', (q) => q.eq('userAId', me))
@@ -133,18 +135,69 @@ export const listFriends = query({
           unreadCount = 1;
         }
       }
+      const isSupport = conversation?.kind === 'support';
       result.push({
+        rowId: `friend:${row._id}`,
         friendshipId: row._id,
         conversationId: row.conversationId,
         friendId,
-        displayName: profile.displayName,
+        displayName:
+          isSupport && !iAmAdmin ? 'Zing Support' : profile.displayName,
+        peerName: profile.displayName,
         online: profile.online,
         avatarUrl,
         lastMessagePreview: conversation?.lastMessagePreview,
         lastMessageAt: conversation?.lastMessageAt,
         unreadCount,
+        isSupport,
       });
     }
+    // Support threads are not friendships — merge them into the inbox.
+    const allConversations = await ctx.db.query('conversations').collect();
+    const seen = new Set(result.map((r) => r.conversationId));
+    for (const conversation of allConversations) {
+      if (conversation.kind !== 'support') continue;
+      if (!conversation.participantIds.includes(me)) continue;
+      if (seen.has(conversation._id)) continue;
+      const peerId = conversation.participantIds.find((id) => id !== me);
+      if (!peerId) continue;
+      const profile = await getProfileByUserId(ctx, peerId);
+      if (!profile) continue;
+      const avatarUrl = profile.avatarStorageId
+        ? await ctx.storage.getUrl(profile.avatarStorageId)
+        : null;
+      let unreadCount = 0;
+      if (
+        conversation.lastMessageAt &&
+        conversation.lastMessageSenderId &&
+        conversation.lastMessageSenderId !== me
+      ) {
+        const read = await ctx.db
+          .query('conversationReads')
+          .withIndex('by_user_conversation', (q) =>
+            q.eq('userId', me).eq('conversationId', conversation._id),
+          )
+          .unique();
+        if (!read || conversation.lastMessageAt > read.lastReadAt) {
+          unreadCount = 1;
+        }
+      }
+      result.push({
+        rowId: `support:${conversation._id}`,
+        friendshipId: undefined,
+        conversationId: conversation._id,
+        friendId: peerId,
+        displayName: iAmAdmin ? profile.displayName : 'Zing Support',
+        peerName: profile.displayName,
+        online: profile.online,
+        avatarUrl,
+        lastMessagePreview: conversation.lastMessagePreview,
+        lastMessageAt: conversation.lastMessageAt,
+        unreadCount,
+        isSupport: true,
+      });
+    }
+
     return result.sort(
       (a, b) =>
         (b.unreadCount ?? 0) - (a.unreadCount ?? 0) ||

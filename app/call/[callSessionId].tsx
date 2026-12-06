@@ -1,8 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery } from 'convex/react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AddFriendButton } from '@/components/AddFriendButton';
 import { AzaraModal } from '@/components/AzaraModal';
@@ -17,9 +27,11 @@ import { countryFlag, countryLabel } from '@/constants/countries';
 import { colors, radii, spacing } from '@/constants/theme';
 import { RTCView, useWebRTCCall, webrtcAvailable } from '@/hooks/useWebRTCCall';
 import { useT } from '@/lib/i18n';
+import { loadMatchFilters } from '@/lib/matchFilters';
 
 export default function CallScreen() {
   const t = useT();
+  const { height: screenH } = useWindowDimensions();
   const { callSessionId, matchSessionId } = useLocalSearchParams<{
     callSessionId: string;
     matchSessionId?: string;
@@ -50,10 +62,14 @@ export default function CallScreen() {
   );
   const sendFriendRequest = useMutation(api.friends.sendRequest);
   const endMatch = useMutation(api.match.endMatch);
+  const enqueue = useMutation(api.match.enqueue);
+  const leaveQueue = useMutation(api.match.leaveQueue);
   const blockUser = useMutation(api.profiles.blockUser);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const intentionalLeave = useRef(false);
+  const skipInFlight = useRef(false);
+  const [phase, setPhase] = useState<'call' | 'searching'>('call');
   const [friendBusy, setFriendBusy] = useState(false);
   const [localFriendStatus, setLocalFriendStatus] = useState<
     'none' | 'pending_out' | 'friends' | null
@@ -66,6 +82,80 @@ export default function CallScreen() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
 
+  const queueStatus = useQuery(api.match.myQueueStatus, phase === 'searching' ? {} : 'skip');
+
+  const translateY = useSharedValue(0);
+  const dismissProgress = useSharedValue(0);
+
+  const canSwipeNext =
+    phase === 'call' &&
+    !!matchSessionId &&
+    (session?.kind === 'match' || !!matchSessionId);
+
+  const goToNextCall = useCallback(
+    (nextCallId: string, nextMatchId: string) => {
+      intentionalLeave.current = true;
+      router.replace(`/call/${nextCallId}?matchSessionId=${nextMatchId}`);
+    },
+    [router],
+  );
+
+  const startNextSearch = useCallback(async () => {
+    if (skipInFlight.current) return;
+    skipInFlight.current = true;
+    intentionalLeave.current = true;
+    setPhase('searching');
+    translateY.value = 0;
+    dismissProgress.value = 0;
+
+    try {
+      if (matchSessionId) {
+        await endMatch({ matchSessionId: matchSessionId as Id<'matchSessions'> });
+      }
+      await hangup();
+
+      const filters = await loadMatchFilters();
+      const result = await enqueue({
+        lookingFor: filters.lookingFor,
+        countryFilter: filters.country === 'ANY' ? undefined : filters.country,
+        mode: 'video',
+      });
+
+      if (result.status === 'matched') {
+        goToNextCall(result.callSessionId, result.matchSessionId);
+      }
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : t('call.nextFailed');
+      setModal({ title: t('call.nextFailed'), message });
+      setPhase('call');
+      skipInFlight.current = false;
+      intentionalLeave.current = false;
+      try {
+        await leaveQueue({});
+      } catch {
+        // ignore
+      }
+    }
+  }, [
+    dismissProgress,
+    endMatch,
+    enqueue,
+    goToNextCall,
+    hangup,
+    leaveQueue,
+    matchSessionId,
+    t,
+    translateY,
+  ]);
+
+  useEffect(() => {
+    if (phase !== 'searching') return;
+    const next = queueStatus?.activeMatch;
+    if (!next?.callSessionId || !next.matchSessionId) return;
+    if (next.callSessionId === id) return;
+    goToNextCall(next.callSessionId, next.matchSessionId);
+  }, [phase, queueStatus?.activeMatch, id, goToNextCall]);
+
   const uiFriendStatus =
     localFriendStatus ??
     (friendStatus?.status === 'friends'
@@ -77,10 +167,14 @@ export default function CallScreen() {
   const leaveCall = async () => {
     intentionalLeave.current = true;
     try {
-      if (matchSessionId) {
+      if (phase === 'searching') {
+        await leaveQueue({});
+      } else if (matchSessionId) {
         await endMatch({ matchSessionId: matchSessionId as Id<'matchSessions'> });
       }
-      await hangup();
+      if (phase !== 'searching') {
+        await hangup();
+      }
     } finally {
       router.back();
     }
@@ -98,11 +192,12 @@ export default function CallScreen() {
   }, [matchSessionId, id]);
 
   useEffect(() => {
+    if (phase === 'searching') return;
     if (session?.status === 'ended' && !intentionalLeave.current) {
       intentionalLeave.current = true;
       router.back();
     }
-  }, [session?.status, router]);
+  }, [session?.status, router, phase]);
 
   const onAddFriend = async () => {
     if (!session?.peerId) return;
@@ -130,6 +225,79 @@ export default function CallScreen() {
     await leaveCall();
   };
 
+  const pan = Gesture.Pan()
+    .enabled(canSwipeNext && !skipInFlight.current)
+    .activeOffsetY(28)
+    .failOffsetX([-36, 36])
+    .onUpdate((e) => {
+      const y = Math.max(0, e.translationY);
+      translateY.value = y;
+      dismissProgress.value = Math.min(1, y / 160);
+    })
+    .onEnd((e) => {
+      const shouldSkip = e.translationY > 110 || e.velocityY > 950;
+      if (shouldSkip) {
+        translateY.value = withTiming(screenH * 0.55, { duration: 240 });
+        dismissProgress.value = withTiming(1, { duration: 240 }, (finished) => {
+          if (finished) runOnJS(startNextSearch)();
+        });
+      } else {
+        translateY.value = withSpring(0, { damping: 20, stiffness: 220 });
+        dismissProgress.value = withSpring(0, { damping: 20, stiffness: 220 });
+      }
+    });
+
+  // Avoid transform on the RTCView parent (Android SurfaceView / black video).
+  // Animate overlays + chrome only.
+  const pullShadeStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(dismissProgress.value, [0, 1], [0, 0.72], Extrapolation.CLAMP),
+    transform: [
+      {
+        translateY: interpolate(
+          dismissProgress.value,
+          [0, 1],
+          [-40, 0],
+          Extrapolation.CLAMP,
+        ),
+      },
+    ],
+  }));
+
+  const hintStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(dismissProgress.value, [0, 0.2, 1], [0.75, 1, 0], Extrapolation.CLAMP),
+    transform: [
+      {
+        translateY: interpolate(
+          dismissProgress.value,
+          [0, 1],
+          [0, Math.min(translateY.value * 0.15, 28)],
+          Extrapolation.CLAMP,
+        ),
+      },
+    ],
+  }));
+
+  const nextBadgeStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(dismissProgress.value, [0.12, 0.5], [0, 1], Extrapolation.CLAMP),
+    transform: [
+      {
+        translateY: interpolate(
+          dismissProgress.value,
+          [0, 1],
+          [0, Math.min(translateY.value * 0.35, 120)],
+          Extrapolation.CLAMP,
+        ),
+      },
+      {
+        scale: interpolate(dismissProgress.value, [0.12, 0.7], [0.9, 1], Extrapolation.CLAMP),
+      },
+    ],
+  }));
+
+  const chromeStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(dismissProgress.value, [0, 0.55], [1, 0], Extrapolation.CLAMP),
+  }));
+
   const connected = !!remoteStream && (connectionState === 'connected' || connectionState === 'completed');
   const statusText =
     error ??
@@ -143,6 +311,41 @@ export default function CallScreen() {
 
   const showVideo = webrtcAvailable && remoteStream && RTCView && session?.mode === 'video';
   const peerCountry = countryLabel(peer?.country);
+
+  if (phase === 'searching') {
+    return (
+      <View style={styles.root}>
+        <ConnectingOverlay
+          title={t('call.finding')}
+          statusText={t('call.findingSub')}
+          mark="Z"
+        />
+        <View style={[styles.searchActions, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
+          <Pressable onPress={() => void leaveCall()} style={styles.cancelSearchBtn}>
+            <Text style={styles.cancelSearchText}>{t('call.cancelSearch')}</Text>
+          </Pressable>
+        </View>
+        <AzaraModal
+          visible={!!modal}
+          title={modal?.title ?? ''}
+          message={modal?.message}
+          onClose={() => {
+            setModal(null);
+            router.back();
+          }}
+          actions={[
+            {
+              label: t('common.ok'),
+              onPress: () => {
+                setModal(null);
+                router.back();
+              },
+            },
+          ]}
+        />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.root}>
@@ -169,8 +372,20 @@ export default function CallScreen() {
         <ConnectingOverlay peerName={peer?.displayName} statusText={statusText} />
       )}
 
+      <GestureDetector gesture={pan}>
+        <Animated.View style={styles.swipeLayer}>
+          <Animated.View style={[styles.pullShade, pullShadeStyle]} />
+          <View pointerEvents="none" style={styles.swipeScrim}>
+            <Animated.View style={[styles.nextBadge, nextBadgeStyle]}>
+              <Ionicons name="arrow-down" size={22} color="#FFF" />
+              <Text style={styles.nextBadgeText}>{t('call.swipeNext')}</Text>
+            </Animated.View>
+          </View>
+        </Animated.View>
+      </GestureDetector>
+
       {/* Top chrome */}
-      <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
+      <Animated.View style={[styles.topBar, { paddingTop: insets.top + 8 }, chromeStyle]}>
         <Pressable onPress={() => void leaveCall()} style={styles.circleBtn} hitSlop={8}>
           <Ionicons name="chevron-back" size={22} color="#FFF" />
         </Pressable>
@@ -201,7 +416,17 @@ export default function CallScreen() {
             color="#FFF"
           />
         </Pressable>
-      </View>
+      </Animated.View>
+
+      {canSwipeNext ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[styles.swipeHint, { top: insets.top + 64 }, hintStyle]}
+        >
+          <Ionicons name="chevron-down" size={16} color="rgba(255,255,255,0.85)" />
+          <Text style={styles.swipeHintText}>{t('call.swipeNext')}</Text>
+        </Animated.View>
+      ) : null}
 
       {/* Local PiP — drag from anywhere on the black/video frame */}
       {webrtcAvailable && localStream && session?.mode === 'video' ? (
@@ -223,7 +448,13 @@ export default function CallScreen() {
       ) : null}
 
       {/* Bottom controls */}
-      <View style={[styles.bottomWrap, { paddingBottom: Math.max(insets.bottom, 12) + 16 }]}>
+      <Animated.View
+        style={[
+          styles.bottomWrap,
+          { paddingBottom: Math.max(insets.bottom, 12) + 16 },
+          chromeStyle,
+        ]}
+      >
         <View style={styles.controlBar}>
           {session?.mode === 'video' ? (
             <Pressable
@@ -258,7 +489,7 @@ export default function CallScreen() {
         {!connected && statusText && showVideo ? (
           <Text style={styles.footerHint}>{statusText}</Text>
         ) : null}
-      </View>
+      </Animated.View>
 
       <AzaraModal
         visible={!!modal}
@@ -310,6 +541,51 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     backgroundColor: '#000',
+  },
+  swipeLayer: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 8,
+  },
+  pullShade: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: '#050508',
+  },
+  swipeScrim: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  nextBadge: {
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    borderRadius: radii.pill,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.18)',
+  },
+  nextBadgeText: {
+    color: '#FFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  swipeHint: {
+    position: 'absolute',
+    alignSelf: 'center',
+    zIndex: 15,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: radii.pill,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+  },
+  swipeHintText: {
+    color: 'rgba(255,255,255,0.9)',
+    fontSize: 12,
+    fontWeight: '600',
   },
   topBar: {
     position: 'absolute',
@@ -397,6 +673,29 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.7)',
     fontSize: 12,
     marginTop: 10,
+  },
+  searchActions: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    zIndex: 20,
+  },
+  cancelSearchBtn: {
+    minHeight: 48,
+    paddingHorizontal: 22,
+    borderRadius: radii.pill,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cancelSearchText: {
+    color: '#FFF',
+    fontSize: 14,
+    fontWeight: '700',
   },
   audioStage: {
     flex: 1,
