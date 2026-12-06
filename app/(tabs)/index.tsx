@@ -283,17 +283,31 @@ export default function VideoDiscoveryScreen() {
         subtitle={t('home.filterSub', { n: FILTER_FLAT_COST })}
         onClose={() => setFilterOpen(false)}
         footer={
-          <Pressable
-            onPress={() => setFilterOpen(false)}
-            style={styles.applyBtn}
-          >
-            <Text style={styles.applyBtnText}>{t('home.apply')}</Text>
+          <View style={styles.filterFooter}>
             {filterCost > 0 ? (
-              <Text style={styles.applyCoin}>
-                {filterCost} {t('shop.coins')}
-              </Text>
+              <Pressable
+                onPress={() => {
+                  setLookingFor('any');
+                  setCountry('ANY');
+                  setLanguage('ANY');
+                }}
+                style={styles.clearBtn}
+              >
+                <Text style={styles.clearBtnText}>{t('home.clearFilters')}</Text>
+              </Pressable>
             ) : null}
-          </Pressable>
+            <Pressable
+              onPress={() => setFilterOpen(false)}
+              style={styles.applyBtn}
+            >
+              <Text style={styles.applyBtnText}>{t('home.apply')}</Text>
+              {filterCost > 0 ? (
+                <Text style={styles.applyCoin}>
+                  {filterCost} {t('shop.coins')}
+                </Text>
+              ) : null}
+            </Pressable>
+          </View>
         }
       >
         <Text style={styles.sheetLabel}>{t('home.gender')}</Text>
@@ -454,8 +468,25 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     marginTop: 4,
   },
-  applyBtn: {
+  filterFooter: {
     marginTop: 8,
+    gap: 10,
+  },
+  clearBtn: {
+    minHeight: 48,
+    borderRadius: radii.pill,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  clearBtnText: {
+    color: colors.text,
+    fontFamily: fonts.label,
+    fontSize: 14,
+  },
+  applyBtn: {
     minHeight: 52,
     borderRadius: radii.pill,
     backgroundColor: colors.primary,
