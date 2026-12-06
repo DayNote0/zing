@@ -25,25 +25,42 @@ export function Screen({
   );
 }
 
-/** Stacked camera mark (icon above wordmark) — app logo */
+/** App mark — glossy camera / broadcast logo */
 export function BrandMark({ size = 56 }: { size?: number }) {
   return (
     <Image
-      source={require('../assets/brand/zing-mark.png')}
-      style={{ width: size, height: size }}
-      resizeMode="contain"
+      source={require('../assets/images/zing-logo.png')}
+      style={{ width: size, height: size, borderRadius: size * 0.22 }}
+      resizeMode="cover"
     />
   );
 }
 
-/** Horizontal video logo (mark + zing text) */
+/** Horizontal logo (mark + Zing wordmark) */
 export function BrandWordmark({ height = 36 }: { height?: number }) {
   return (
-    <Image
-      source={require('../assets/brand/zing-wordmark.png')}
-      style={{ height, width: height * 3.2 }}
-      resizeMode="contain"
-    />
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: Math.round(height * 0.28) }}>
+      <Image
+        source={require('../assets/images/zing-logo.png')}
+        style={{
+          width: height * 1.15,
+          height: height * 1.15,
+          borderRadius: height * 0.26,
+        }}
+        resizeMode="cover"
+      />
+      <Text
+        style={{
+          fontFamily: fonts.bold,
+          fontSize: height * 0.78,
+          color: colors.text,
+          letterSpacing: -0.6,
+          lineHeight: height,
+        }}
+      >
+        Zing
+      </Text>
+    </View>
   );
 }
 
