@@ -1,19 +1,24 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useMutation, useQuery } from 'convex/react';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AzaraModal } from '@/components/AzaraModal';
 import { SettingsSectionTitle, SettingsToggleRow } from '@/components/settingsUi';
 import { Headline, Screen } from '@/components/ui';
+import { api } from '@/convex/_generated/api';
 import { colors, spacing } from '@/constants/theme';
-import { View } from 'react-native';
 import { useT } from '@/lib/i18n';
+import { registerForPushNotifications } from '@/lib/notifications';
 
 export default function SettingsNotificationsScreen() {
   const t = useT();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const prefs = useQuery(api.notifications.myPrefs);
+  const updatePrefs = useMutation(api.notifications.updatePrefs);
+  const savePushToken = useMutation(api.notifications.savePushToken);
   const [matchAlerts, setMatchAlerts] = useState(true);
   const [messages, setMessages] = useState(true);
   const [calls, setCalls] = useState(true);
@@ -22,6 +27,39 @@ export default function SettingsNotificationsScreen() {
     message: string;
     apply: () => void;
   } | null>(null);
+
+  useEffect(() => {
+    if (!prefs) return;
+    setMatchAlerts(prefs.match);
+    setMessages(prefs.message);
+    setCalls(prefs.call);
+  }, [prefs]);
+
+  useEffect(() => {
+    void (async () => {
+      const token = await registerForPushNotifications();
+      if (token) {
+        await savePushToken({ token }).catch(() => undefined);
+      }
+    })();
+  }, [savePushToken]);
+
+  const setPref = async (
+    key: 'match' | 'message' | 'call',
+    value: boolean,
+    localSet: (v: boolean) => void,
+  ) => {
+    localSet(value);
+    try {
+      await updatePrefs({ [key]: value });
+      if (value) {
+        const token = await registerForPushNotifications();
+        if (token) await savePushToken({ token });
+      }
+    } catch {
+      localSet(!value);
+    }
+  };
 
   return (
     <Screen padded={false} style={{ paddingTop: insets.top }}>
@@ -48,11 +86,11 @@ export default function SettingsNotificationsScreen() {
           value={matchAlerts}
           onValueChange={(v) =>
             v
-              ? setMatchAlerts(true)
+              ? void setPref('match', true, setMatchAlerts)
               : setConfirm({
                   title: t('settings.matchOffTitle'),
                   message: t('settings.matchOffMsg'),
-                  apply: () => setMatchAlerts(false),
+                  apply: () => void setPref('match', false, setMatchAlerts),
                 })
           }
         />
@@ -62,11 +100,11 @@ export default function SettingsNotificationsScreen() {
           value={messages}
           onValueChange={(v) =>
             v
-              ? setMessages(true)
+              ? void setPref('message', true, setMessages)
               : setConfirm({
                   title: t('settings.messageOffTitle'),
                   message: t('settings.messageOffMsg'),
-                  apply: () => setMessages(false),
+                  apply: () => void setPref('message', false, setMessages),
                 })
           }
         />
@@ -76,11 +114,11 @@ export default function SettingsNotificationsScreen() {
           value={calls}
           onValueChange={(v) =>
             v
-              ? setCalls(true)
+              ? void setPref('call', true, setCalls)
               : setConfirm({
                   title: t('settings.callOffTitle'),
                   message: t('settings.callOffMsg'),
-                  apply: () => setCalls(false),
+                  apply: () => void setPref('call', false, setCalls),
                 })
           }
         />

@@ -1,5 +1,6 @@
 import { getAuthUserId } from '@convex-dev/auth/server';
 import { v } from 'convex/values';
+import { internal } from './_generated/api';
 import { mutation, query } from './_generated/server';
 import {
   areBlocked,
@@ -144,6 +145,21 @@ export const enqueue = mutation({
         status: 'active',
         callSessionId,
       });
+
+      // Notify the waiting peer (caller already sees the match in-app).
+      const finder = await getProfileByUserId(ctx, userId);
+      await ctx.scheduler.runAfter(0, internal.notifications.notifyUser, {
+        userId: candidate.userId,
+        kind: 'match' as const,
+        title: 'Zing',
+        body: `${finder?.displayName ?? 'Someone'} is ready — open to join`,
+        data: {
+          type: 'match',
+          matchSessionId,
+          callSessionId,
+        },
+      });
+
       return {
         status: 'matched' as const,
         matchSessionId,

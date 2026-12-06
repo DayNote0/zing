@@ -1,4 +1,5 @@
 import { v } from 'convex/values';
+import { internal } from './_generated/api';
 import { mutation, query } from './_generated/server';
 import {
   areBlocked,
@@ -92,6 +93,18 @@ export const sendText = mutation({
       lastMessagePreview: text.slice(0, 80),
       lastMessageSenderId: me,
     });
+
+    if (other) {
+      const sender = await getProfileByUserId(ctx, me);
+      await ctx.scheduler.runAfter(0, internal.notifications.notifyUser, {
+        userId: other,
+        kind: 'message' as const,
+        title: sender?.displayName ?? 'Zing',
+        body: text.slice(0, 120),
+        data: { conversationId: args.conversationId, type: 'message' },
+      });
+    }
+
     return messageId;
   },
 });
@@ -135,6 +148,18 @@ export const sendImage = mutation({
       lastMessagePreview: 'Photo',
       lastMessageSenderId: me,
     });
+
+    if (other) {
+      const sender = await getProfileByUserId(ctx, me);
+      await ctx.scheduler.runAfter(0, internal.notifications.notifyUser, {
+        userId: other,
+        kind: 'message' as const,
+        title: sender?.displayName ?? 'Zing',
+        body: '📷 Photo',
+        data: { conversationId: args.conversationId, type: 'message' },
+      });
+    }
+
     return messageId;
   },
 });

@@ -19,6 +19,11 @@ export default defineSchema({
     online: v.boolean(),
     lastSeenAt: v.number(),
     role: v.optional(v.union(v.literal('user'), v.literal('admin'))),
+    /** Expo push token for remote notifications */
+    pushToken: v.optional(v.string()),
+    notifMatch: v.optional(v.boolean()),
+    notifMessage: v.optional(v.boolean()),
+    notifCall: v.optional(v.boolean()),
   })
     .index('by_userId', ['userId'])
     .index('by_online', ['online']),

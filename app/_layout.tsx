@@ -22,6 +22,7 @@ import { api } from '@/convex/_generated/api';
 import { colors, fonts, spacing } from '@/constants/theme';
 import { paths } from '@/lib/paths';
 import { LanguageProvider } from '@/lib/i18n';
+import { registerForPushNotifications } from '@/lib/notifications';
 
 export { ErrorBoundary } from 'expo-router';
 
@@ -73,9 +74,20 @@ function AuthGate() {
   const setOnline = useMutation(api.profiles.setOnline);
   const pausePresence = useMutation(api.match.pausePresence);
   const disconnectEverywhere = useMutation(api.match.disconnectEverywhere);
+  const savePushToken = useMutation(api.notifications.savePushToken);
   const segments = useSegments();
   const router = useRouter();
   const appState = useRef(AppState.currentState);
+
+  useEffect(() => {
+    if (!isAuthenticated || !me?.profile) return;
+    void (async () => {
+      const token = await registerForPushNotifications();
+      if (token) {
+        await savePushToken({ token }).catch(() => undefined);
+      }
+    })();
+  }, [isAuthenticated, me?.profile, savePushToken]);
 
   useEffect(() => {
     if (!isAuthenticated) return;

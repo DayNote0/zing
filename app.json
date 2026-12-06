@@ -19,7 +19,7 @@
         "NSPhotoLibraryUsageDescription": "Zing needs photo access to send images to friends.",
         "NSPhotoLibraryAddUsageDescription": "Zing may save shared photos to your library.",
         "ITSAppUsesNonExemptEncryption": false,
-        "UIBackgroundModes": ["audio"]
+        "UIBackgroundModes": ["audio", "remote-notification"]
       },
       "bitcode": false
     },
@@ -89,7 +89,16 @@
           "microphonePermission": "Allow Zing to use your microphone for voice and video calls."
         }
       ],
-      "expo-audio"
+      "expo-audio",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/android-icon-monochrome.png",
+          "color": "#DC3540",
+          "defaultChannel": "default"
+        }
+      ],
+      "expo-device"
     ],
     "experiments": {
       "typedRoutes": true

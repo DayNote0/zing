@@ -17,6 +17,7 @@ import type * as http from "../http.js";
 import type * as lib from "../lib.js";
 import type * as match from "../match.js";
 import type * as messages from "../messages.js";
+import type * as notifications from "../notifications.js";
 import type * as profiles from "../profiles.js";
 
 import type {
@@ -35,6 +36,7 @@ declare const fullApi: ApiFromModules<{
   lib: typeof lib;
   match: typeof match;
   messages: typeof messages;
+  notifications: typeof notifications;
   profiles: typeof profiles;
 }>;
 
