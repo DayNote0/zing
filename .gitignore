@@ -37,7 +37,7 @@ yarn-error.*
 *.tsbuildinfo
 
 # generated native folders
-/ios
+# /ios  # tracked for Xcode archive workflow
 /android
 
 # local APKs / builds
