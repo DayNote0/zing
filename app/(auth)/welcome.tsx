@@ -12,8 +12,7 @@ import {
 import { colors, fonts, radii, spacing } from '@/constants/theme';
 import { useT } from '@/lib/i18n';
 
-const HERO_URI =
-  'https://lh3.googleusercontent.com/aida/ALJJyrBBIAOz6wk0n1DLI-z1twGIOTrHciTb__Gvo_Lb5JiGILFBa--ukcGELL1rZt-1D3yiNVbyNGniQy6OpWPQMvQtLM3pquNDP41X4p7wJVPlksveF4URWVg-2s-pad6sWmUgqDqOUN-Uqsq18mIEXBiyq-0w2-UR-SzywIrsvhECC5qPvskTQRlsremhavuko-ATyKPQHD-Gk3VRFAmbJifVcxncQaDEXUX_wD2Df5XalDKr_w';
+const HERO_IMAGE = require('@/assets/images/welcome-hero.jpg');
 
 export default function WelcomeScreen() {
   const t = useT();
@@ -36,7 +35,7 @@ export default function WelcomeScreen() {
               backgroundColor: colors.card,
             }}
           >
-            <Image source={{ uri: HERO_URI }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+            <Image source={HERO_IMAGE} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
             <View
               style={{
                 position: 'absolute',

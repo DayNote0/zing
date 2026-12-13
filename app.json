@@ -98,8 +98,7 @@
           "color": "#FF4D2E",
           "defaultChannel": "default"
         }
-      ],
-      "expo-device"
+      ]
     ],
     "experiments": {
       "typedRoutes": true
