@@ -8,6 +8,7 @@ export const LANGUAGE_OPTIONS: { id: AppLanguage; label: string; native: string 
 
 const tr: TranslationDict = {
   'tabs.video': 'Video',
+  'tabs.people': 'Kişiler',
   'tabs.online': 'Online',
   'tabs.messages': 'Mesajlar',
   'tabs.profile': 'Profil',
@@ -152,6 +153,11 @@ const tr: TranslationDict = {
   'online.emptyTitle': 'Şu an kimse online değil',
   'online.emptySub': 'Sonra tekrar bak veya video sohbet başlat.',
   'online.openFailed': 'Sohbet açılamadı',
+  'people.title': 'Kişiler',
+  'people.hint': 'Birine dokunarak profiliyle mesajlaş. Anonim eşleşme yok.',
+  'people.emptyTitle': 'Henüz kimse yok',
+  'people.emptySub': 'Daha sonra tekrar kontrol et.',
+  'people.offline': 'Çevrimdışı',
 
   'messages.title': 'Mesajlar',
   'messages.search': 'Konuşmalarda ara',
@@ -270,8 +276,22 @@ const tr: TranslationDict = {
   'chat.permissionMsg': 'Fotoğraf göndermek için galeri izni ver.',
   'chat.uploadFailed': 'Yükleme başarısız',
   'chat.report': 'Kullanıcıyı bildir',
+  'chat.videoCall': 'Görüntülü ara',
+  'chat.voiceCall': 'Sesli ara',
+  'chat.callFailed': 'Arama başlatılamadı',
+
+  'user.title': 'Profil',
+  'user.notFound': 'Kullanıcı bulunamadı',
+  'user.message': 'Mesaj',
+  'user.requestSent': 'Arkadaşlık isteği gönderildi',
+  'user.pending': 'İstek gönderildi',
 
   'call.connecting': 'Bağlanıyor…',
+  'call.incomingVideo': 'Gelen görüntülü arama',
+  'call.incomingVoice': 'Gelen sesli arama',
+  'call.accept': 'Kabul',
+  'call.decline': 'Reddet',
+
   'call.end': 'Bitir',
   'call.mute': 'Sessiz',
   'call.unmute': 'Sesi aç',
@@ -292,6 +312,7 @@ const tr: TranslationDict = {
 
 const en: TranslationDict = {
   'tabs.video': 'Video',
+  'tabs.people': 'People',
   'tabs.online': 'Online',
   'tabs.messages': 'Messages',
   'tabs.profile': 'Profile',
@@ -436,6 +457,11 @@ const en: TranslationDict = {
   'online.emptyTitle': 'Nobody online right now',
   'online.emptySub': 'Come back later or start a video chat.',
   'online.openFailed': 'Could not open chat',
+  'people.title': 'People',
+  'people.hint': 'Tap someone to message them by name. No anonymous matching.',
+  'people.emptyTitle': 'No people yet',
+  'people.emptySub': 'Check back later.',
+  'people.offline': 'Offline',
 
   'messages.title': 'Messages',
   'messages.search': 'Search conversations',
@@ -554,8 +580,22 @@ const en: TranslationDict = {
   'chat.permissionMsg': 'Allow photo access to send images.',
   'chat.uploadFailed': 'Upload failed',
   'chat.report': 'Report user',
+  'chat.videoCall': 'Video call',
+  'chat.voiceCall': 'Voice call',
+  'chat.callFailed': 'Could not start call',
+
+  'user.title': 'Profile',
+  'user.notFound': 'User not found',
+  'user.message': 'Message',
+  'user.requestSent': 'Friend request sent',
+  'user.pending': 'Request sent',
 
   'call.connecting': 'Connecting…',
+  'call.incomingVideo': 'Incoming video call',
+  'call.incomingVoice': 'Incoming voice call',
+  'call.accept': 'Accept',
+  'call.decline': 'Decline',
+
   'call.end': 'End',
   'call.mute': 'Mute',
   'call.unmute': 'Unmute',
@@ -576,6 +616,7 @@ const en: TranslationDict = {
 
 const ru: TranslationDict = {
   'tabs.video': 'Видео',
+  'tabs.people': 'Люди',
   'tabs.online': 'Онлайн',
   'tabs.messages': 'Сообщения',
   'tabs.profile': 'Профиль',
@@ -720,6 +761,11 @@ const ru: TranslationDict = {
   'online.emptyTitle': 'Сейчас никого нет',
   'online.emptySub': 'Зайдите позже или начните видеочат.',
   'online.openFailed': 'Не удалось открыть чат',
+  'people.title': 'Люди',
+  'people.hint': 'Нажми на человека, чтобы написать. Без анонимного матчинга.',
+  'people.emptyTitle': 'Пока никого нет',
+  'people.emptySub': 'Загляните позже.',
+  'people.offline': 'Офлайн',
 
   'messages.title': 'Сообщения',
   'messages.search': 'Поиск переписок',
@@ -838,8 +884,22 @@ const ru: TranslationDict = {
   'chat.permissionMsg': 'Разрешите доступ к фото.',
   'chat.uploadFailed': 'Ошибка загрузки',
   'chat.report': 'Пожаловаться',
+  'chat.videoCall': 'Видеозвонок',
+  'chat.voiceCall': 'Аудиозвонок',
+  'chat.callFailed': 'Не удалось начать звонок',
+
+  'user.title': 'Профиль',
+  'user.notFound': 'Пользователь не найден',
+  'user.message': 'Сообщение',
+  'user.requestSent': 'Запрос в друзья отправлен',
+  'user.pending': 'Запрос отправлен',
 
   'call.connecting': 'Подключение…',
+  'call.incomingVideo': 'Входящий видеозвонок',
+  'call.incomingVoice': 'Входящий аудиозвонок',
+  'call.accept': 'Принять',
+  'call.decline': 'Отклонить',
+
   'call.end': 'Завершить',
   'call.mute': 'Микрофон',
   'call.unmute': 'Вкл. звук',

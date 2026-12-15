@@ -37,9 +37,15 @@ $Ninja = Join-Path $ProjectRoot 'tools\ninja.exe'
 $SdkNinja = Join-Path $env:ANDROID_HOME 'cmake\3.22.1\bin\ninja.exe'
 if ((Test-Path $Ninja) -and (Test-Path $SdkNinja)) {
   $bak = Join-Path $env:ANDROID_HOME 'cmake\3.22.1\bin\ninja-sdk-orig.exe'
-  if (-not (Test-Path $bak)) { Copy-Item $SdkNinja $bak }
-  Copy-Item $Ninja $SdkNinja -Force
-  Write-Host "ninja -> long path ($(& $Ninja --version))"
+  if (-not (Test-Path $bak)) {
+    try { Copy-Item $SdkNinja $bak } catch { Write-Host "ninja backup skip: $_" }
+  }
+  try {
+    Copy-Item $Ninja $SdkNinja -Force
+    Write-Host "ninja -> long path ($(& $Ninja --version))"
+  } catch {
+    Write-Host "ninja replace skipped (locked): $_"
+  }
 }
 
 Set-Location $AndroidDir

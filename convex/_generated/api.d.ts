@@ -9,6 +9,7 @@
  */
 
 import type * as admin from "../admin.js";
+import type * as appSettings from "../appSettings.js";
 import type * as auth from "../auth.js";
 import type * as calls from "../calls.js";
 import type * as coins from "../coins.js";
@@ -19,6 +20,8 @@ import type * as match from "../match.js";
 import type * as messages from "../messages.js";
 import type * as notifications from "../notifications.js";
 import type * as profiles from "../profiles.js";
+import type * as seedBots from "../seedBots.js";
+import type * as websiteAdmin from "../websiteAdmin.js";
 
 import type {
   ApiFromModules,
@@ -28,6 +31,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
+  appSettings: typeof appSettings;
   auth: typeof auth;
   calls: typeof calls;
   coins: typeof coins;
@@ -38,6 +42,8 @@ declare const fullApi: ApiFromModules<{
   messages: typeof messages;
   notifications: typeof notifications;
   profiles: typeof profiles;
+  seedBots: typeof seedBots;
+  websiteAdmin: typeof websiteAdmin;
 }>;
 
 /**

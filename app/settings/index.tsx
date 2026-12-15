@@ -109,19 +109,6 @@ export default function SettingsIndexScreen() {
           subtitle={t('settings.communitySub')}
         />
 
-        {me?.isAdmin ? (
-          <>
-            <SettingsSectionTitle>Admin</SettingsSectionTitle>
-            <SettingsNavRow
-              href={paths.admin}
-              icon="shield-outline"
-              iconColor={colors.primary}
-              title="Admin Panel"
-              subtitle="Şikayetler, kullanıcılar, para, ban, support"
-            />
-          </>
-        ) : null}
-
         <SettingsSectionTitle>{t('settings.session')}</SettingsSectionTitle>
         <Pressable
           onPress={() => void signOut()}

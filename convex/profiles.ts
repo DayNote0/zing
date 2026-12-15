@@ -164,6 +164,65 @@ export const listOnline = query({
         interests: profile.interests ?? [],
         avatarUrl,
         lastSeenAt: profile.lastSeenAt,
+        online: true as const,
+      });
+    }
+    return result;
+  },
+});
+
+/**
+ * Non-anonymous people directory for App Store safe mode.
+ * Online users first, then recently active profiles.
+ */
+export const listDiscover = query({
+  args: {
+    seed: v.number(),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    const me = await getAuthUserId(ctx);
+    if (!me) return [];
+    const limit = Math.min(Math.max(args.limit ?? 50, 1), 80);
+    const all = await ctx.db.query('profiles').collect();
+
+    const candidates = [];
+    for (const profile of all) {
+      if (profile.userId === me) continue;
+      if (await areBlocked(ctx, me, profile.userId)) continue;
+      candidates.push(profile);
+    }
+
+    candidates.sort((a, b) => {
+      if (a.online !== b.online) return a.online ? -1 : 1;
+      return b.lastSeenAt - a.lastSeenAt;
+    });
+
+    // Light shuffle within online / offline buckets so the list isn't static.
+    const online = shuffleWithSeed(
+      candidates.filter((p) => p.online),
+      args.seed,
+    );
+    const offline = shuffleWithSeed(
+      candidates.filter((p) => !p.online),
+      args.seed + 1,
+    );
+    const ordered = [...online, ...offline].slice(0, limit);
+
+    const result = [];
+    for (const profile of ordered) {
+      const avatarUrl = profile.avatarStorageId
+        ? await ctx.storage.getUrl(profile.avatarStorageId)
+        : null;
+      result.push({
+        userId: profile.userId,
+        displayName: profile.displayName,
+        gender: profile.gender,
+        country: profile.country,
+        interests: profile.interests ?? [],
+        avatarUrl,
+        lastSeenAt: profile.lastSeenAt,
+        online: profile.online,
       });
     }
     return result;

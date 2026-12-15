@@ -10,6 +10,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -89,6 +90,9 @@ export default function AdminScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const amAdmin = useQuery(api.admin.amAdmin);
+  const appSettings = useQuery(api.appSettings.clientSettings, amAdmin ? {} : 'skip');
+  const setRandomVideo = useMutation(api.appSettings.setRandomVideoMatchEnabled);
+  const [videoToggleBusy, setVideoToggleBusy] = useState(false);
   const [tab, setTab] = useState<Tab>('overview');
   const [userFilter, setUserFilter] = useState<'all' | 'online' | 'offline' | 'banned'>('all');
   const [userSearch, setUserSearch] = useState('');
@@ -245,6 +249,39 @@ export default function AdminScreen() {
 
       {tab === 'overview' ? (
         <ScrollView contentContainerStyle={styles.body}>
+          <View style={styles.modeCard}>
+            <View style={{ flex: 1, paddingRight: 12 }}>
+              <Text style={styles.modeTitle}>Rastgele video eşleşme</Text>
+              <Text style={styles.modeSub}>
+                Kapalıyken ana sayfa kullanıcı listesi + mesajlaşmadır (App Store güvenli
+                mod). Açınca orijinal rastgele video UI ve mantığı geri gelir.
+              </Text>
+              <Text style={styles.modeStatus}>
+                Şu an:{' '}
+                {appSettings?.randomVideoMatchEnabled
+                  ? 'Açık — video eşleşme'
+                  : 'Kapalı — kullanıcı listesi'}
+              </Text>
+            </View>
+            <Switch
+              value={!!appSettings?.randomVideoMatchEnabled}
+              disabled={videoToggleBusy || appSettings === undefined}
+              onValueChange={(enabled) => {
+                setVideoToggleBusy(true);
+                void setRandomVideo({ enabled })
+                  .catch((e: unknown) => {
+                    Alert.alert(
+                      'Hata',
+                      e instanceof Error ? e.message : 'Ayar kaydedilemedi',
+                    );
+                  })
+                  .finally(() => setVideoToggleBusy(false));
+              }}
+              trackColor={{ false: colors.outlineVariant, true: colors.primary }}
+              thumbColor="#fff"
+            />
+          </View>
+
           {!overview ? (
             <ActivityIndicator color={colors.primary} />
           ) : (
@@ -718,6 +755,30 @@ const styles = StyleSheet.create({
   tabText: { fontFamily: fonts.label, fontSize: 13, color: colors.muted },
   tabTextActive: { color: colors.onPrimary },
   body: { paddingHorizontal: spacing.page, paddingBottom: 48, gap: spacing.sm },
+  modeCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.card,
+    borderRadius: radii.md,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.outlineVariant,
+    marginBottom: spacing.md,
+  },
+  modeTitle: { fontFamily: fonts.title, fontSize: 16, color: colors.text },
+  modeSub: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    color: colors.muted,
+    marginTop: 4,
+    lineHeight: 18,
+  },
+  modeStatus: {
+    fontFamily: fonts.label,
+    fontSize: 12,
+    color: colors.primary,
+    marginTop: 8,
+  },
   statGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

@@ -19,8 +19,11 @@ export default defineSchema({
     online: v.boolean(),
     lastSeenAt: v.number(),
     role: v.optional(v.union(v.literal('user'), v.literal('admin'))),
+    /** Seeded demo / bot accounts for directory & messaging. */
+    isBot: v.optional(v.boolean()),
     /** Expo push token for remote notifications */
     pushToken: v.optional(v.string()),
+
     notifMatch: v.optional(v.boolean()),
     notifMessage: v.optional(v.boolean()),
     notifCall: v.optional(v.boolean()),
@@ -178,4 +181,16 @@ export default defineSchema({
     meta: v.optional(v.string()),
     createdAt: v.number(),
   }).index('by_user', ['userId']),
+
+  /**
+   * Singleton app settings (key = "global").
+   * randomVideoMatchEnabled=false → App Store safe mode (browse + DM home).
+   * randomVideoMatchEnabled=true → original random video match UI.
+   */
+  appSettings: defineTable({
+    key: v.literal('global'),
+    randomVideoMatchEnabled: v.boolean(),
+    updatedAt: v.number(),
+    updatedBy: v.optional(v.id('users')),
+  }).index('by_key', ['key']),
 });

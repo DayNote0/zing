@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AzaraModal, AzaraSheet } from '@/components/AzaraModal';
+import { BrowseUsersHome } from '@/components/BrowseUsersHome';
 import { Chip, CoinPill } from '@/components/ui';
 import { api } from '@/convex/_generated/api';
 import { COUNTRIES, countryFlag } from '@/constants/countries';
@@ -33,7 +34,20 @@ const FILTER_LANGUAGES = [
   { code: 'de', label: 'German' },
 ] as const;
 
-export default function VideoDiscoveryScreen() {
+/** Home tab: App Store safe browse list by default; original video match when admin enables it. */
+export default function HomeScreen() {
+  const settings = useQuery(api.appSettings.clientSettings);
+  if (settings === undefined) {
+    return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
+  }
+  if (!settings.randomVideoMatchEnabled) {
+    return <BrowseUsersHome mode="discover" />;
+  }
+  return <VideoDiscoveryScreen />;
+}
+
+/** Original random video discovery UI — kept intact, gated by admin flag. */
+function VideoDiscoveryScreen() {
   const t = useT();
   const { isAuthenticated } = useConvexAuth();
   const authArgs = isAuthenticated ? {} : 'skip';

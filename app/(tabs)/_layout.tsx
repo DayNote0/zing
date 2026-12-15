@@ -29,6 +29,8 @@ function MessagesTabIcon({ focused, color }: { focused: boolean; color: string }
 export default function TabLayout() {
   const t = useT();
   const insets = useSafeAreaInsets();
+  const settings = useQuery(api.appSettings.clientSettings);
+  const videoMode = settings?.randomVideoMatchEnabled === true;
   // Lift above gesture / 3-button nav with extra breathing room
   const bottomPad = Math.max(insets.bottom, 16) + 10;
   const tabBarHeight = 58 + bottomPad;
@@ -60,12 +62,12 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: t('tabs.video'),
+          title: videoMode ? t('tabs.video') : t('tabs.people'),
           headerShown: false,
           tabBarIcon: ({ focused, color }) => (
             <AnimatedTabIcon
-              name="videocam-outline"
-              focusedName="videocam"
+              name={videoMode ? 'videocam-outline' : 'people-outline'}
+              focusedName={videoMode ? 'videocam' : 'people'}
               focused={focused}
               color={String(color)}
             />
@@ -75,6 +77,8 @@ export default function TabLayout() {
       <Tabs.Screen
         name="history"
         options={{
+          // Hide duplicate online tab while home already shows the people list.
+          href: videoMode ? undefined : null,
           title: t('tabs.online'),
           headerShown: false,
           tabBarIcon: ({ focused, color }) => (

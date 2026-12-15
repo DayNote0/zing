@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zing — Admin</title>
+  <link rel="icon" href="./assets/favicon.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #000000; --surface: #0c0c0f; --line: #232329; --text: #f5f5f7; --muted: #9898a3;
+      --primary: #dc3540; --green: #22c55e; --amber: #f59e0b;
+      --font: 'Instrument Sans', -apple-system, 'Segoe UI', sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; }
+    button, input, textarea { font: inherit; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; height: 38px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-weight: 600; font-size: 13px; cursor: pointer; text-decoration: none; }
+    .btn:hover { border-color: #44444f; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-danger { color: #ff6b74; }
+
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .field label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .field input, .field textarea { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); color: var(--text); }
+    .field input:focus, .field textarea:focus { outline: none; border-color: var(--primary); }
+
+    #login { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+    .login-box { width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 32px; }
+    .login-box h1 { font-size: 20px; margin-bottom: 4px; }
+    .login-box p { color: var(--muted); font-size: 13px; margin-bottom: 22px; }
+
+    #app { display: none; grid-template-columns: 220px 1fr; min-height: 100vh; }
+    #app.active { display: grid; }
+    aside { background: var(--surface); border-right: 1px solid var(--line); padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; }
+    aside .brand { font-weight: 700; font-size: 16px; padding: 4px 10px 18px; }
+    .nav-item { text-align: left; background: none; border: none; padding: 10px 12px; border-radius: 10px; color: var(--muted); font-weight: 500; cursor: pointer; }
+    .nav-item:hover { background: var(--bg); color: var(--text); }
+    .nav-item.active { background: rgba(220, 53, 64, 0.16); color: #ff6b74; font-weight: 600; }
+    aside .foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+
+    main { padding: 28px 32px; }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; gap: 12px; flex-wrap: wrap; }
+    .top h2 { font-size: 22px; letter-spacing: -0.4px; }
+    .notice { background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); color: #fbbf24; padding: 12px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 20px; }
+    .notice.ok { background: rgba(34, 197, 94, 0.1); border-color: rgba(34, 197, 94, 0.35); color: #4ade80; }
+
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+    .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+    .stat .l { color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+    .stat .v { font-size: 26px; font-weight: 700; }
+
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 22px; margin-bottom: 18px; }
+    .card h3 { font-size: 15px; margin-bottom: 14px; }
+    .card .hint { color: var(--muted); font-size: 13px; margin: -6px 0 16px; }
+
+    .ui-mode { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .ui-mode .meta { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1; }
+    .ui-mode .title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .ui-mode .title-row strong { font-size: 15px; }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--line); font-size: 13px; vertical-align: middle; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    .tag { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+    .tag.red { color: #ff6b74; background: rgba(220,53,64,0.14); border-color: rgba(220,53,64,0.35); }
+    .tag.ok { color: #4ade80; background: rgba(34,197,94,0.14); border-color: rgba(34,197,94,0.35); }
+    .row-actions { display: flex; gap: 8px; }
+    .grid-packs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
+    .pack-box { border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+
+    .toast { position: fixed; bottom: 22px; right: 22px; background: #1e1e26; border: 1px solid var(--line); color: #fff; padding: 11px 16px; border-radius: 10px; font-size: 13px; opacity: 0; transform: translateY(8px); transition: all 0.2s ease; pointer-events: none; z-index: 20; }
+    .toast.show { opacity: 1; transform: none; }
+
+    .tab { display: none; }
+    .tab.active { display: block; }
+
+    @media (max-width: 860px) {
+      #app.active { grid-template-columns: 1fr; }
+      aside { flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--line); }
+      aside .foot { display: none; }
+      .stats { grid-template-columns: 1fr 1fr; }
+      .grid-packs { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div id="login">
+    <div class="login-box">
+      <h1>Zing Admin</h1>
+      <p>Signs into live Convex. Ban, reports, and app UI mode affect production.</p>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="username" value="admin@zing.app" />
+      </div>
+      <div class="field">
+        <label for="pass">Password</label>
+        <input id="pass" type="password" autocomplete="current-password" />
+      </div>
+      <button class="btn btn-primary" id="loginBtn" style="width:100%;">Sign in</button>
+      <p style="margin:14px 0 0;text-align:center;"><a href="./index.html" style="color:var(--muted);font-size:13px;">Back to website</a></p>
+    </div>
+  </div>
+
+  <div id="app">
+    <aside>
+      <div class="brand">Zing Admin</div>
+      <button class="nav-item active" data-tab="overview">Overview</button>
+      <button class="nav-item" data-tab="users">Users</button>
+      <button class="nav-item" data-tab="reports">Reports</button>
+      <button class="nav-item" data-tab="packs">Coin Packs</button>
+      <button class="nav-item" data-tab="site">Site Content</button>
+      <div class="foot">
+        <button class="btn" id="refreshBtn">Refresh</button>
+        <a class="btn" href="./index.html" target="_blank">Preview site</a>
+        <button class="btn btn-danger" id="logoutBtn">Sign out</button>
+      </div>
+    </aside>
+
+    <main>
+      <div class="top"><h2 id="pageTitle">Overview</h2></div>
+      <div class="notice" id="notice">Connecting to Convex…</div>
+
+      <div class="tab active" id="tab-overview">
+        <div class="stats">
+          <div class="stat"><div class="l">Users</div><div class="v" id="statUsers">—</div></div>
+          <div class="stat"><div class="l">Online</div><div class="v" id="statOnline">—</div></div>
+          <div class="stat"><div class="l">Open reports</div><div class="v" id="statReports">—</div></div>
+          <div class="stat"><div class="l">Coin packs</div><div class="v" id="statPacks">—</div></div>
+        </div>
+
+        <div class="card">
+          <h3>App UI mode</h3>
+          <p class="hint" id="uiModeHint">Controls whether the mobile app shows safe people-list home or classic random video match.</p>
+          <div class="ui-mode">
+            <div class="meta">
+              <div class="title-row">
+                <strong id="uiModeLabel">Loading…</strong>
+                <span class="tag" id="uiModeBadge">—</span>
+              </div>
+            </div>
+            <button class="btn btn-primary" id="toggleUiBtn">Toggle UI</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab" id="tab-users">
+        <div class="card">
+          <div class="top" style="margin-bottom:12px;">
+            <h3>Users</h3>
+            <input id="userSearch" placeholder="Search" style="border:1px solid var(--line);border-radius:10px;padding:8px 12px;width:220px;background:var(--bg);color:var(--text);" />
+          </div>
+          <table>
+            <thead><tr><th>Name</th><th>Country</th><th>Coins</th><th>Status</th><th></th></tr></thead>
+            <tbody id="usersBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tab" id="tab-reports">
+        <div class="card">
+          <h3>Reports</h3>
+          <table>
+            <thead><tr><th>Target</th><th>Reason</th><th>Status</th><th></th></tr></thead>
+            <tbody id="reportsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tab" id="tab-packs">
+        <div class="card">
+          <h3>Coin Packs</h3>
+          <p class="hint">Website preview only (this browser). App prices still come from <code>constants/shop.ts</code> / store consoles.</p>
+          <div class="grid-packs" id="packsEditor"></div>
+          <button class="btn btn-primary" id="savePacksBtn">Save</button>
+        </div>
+      </div>
+
+      <div class="tab" id="tab-site">
+        <div class="card">
+          <h3>Website Content</h3>
+          <p class="hint">These fields update the promotional website locally in this browser.</p>
+          <div class="field"><label for="cmsTitle">Hero title</label><input id="cmsTitle" /></div>
+          <div class="field"><label for="cmsSub">Hero subtitle</label><textarea id="cmsSub" rows="3"></textarea></div>
+          <div class="field"><label for="cmsIos">App Store URL</label><input id="cmsIos" /></div>
+          <div class="field"><label for="cmsAndroid">Google Play URL</label><input id="cmsAndroid" /></div>
+          <button class="btn btn-primary" id="saveSiteBtn">Save</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="./admin.js"></script>
+</body>
+</html>

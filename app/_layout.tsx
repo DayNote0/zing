@@ -22,6 +22,7 @@ import { api } from '@/convex/_generated/api';
 import { colors, fonts, spacing } from '@/constants/theme';
 import { paths } from '@/lib/paths';
 import { LanguageProvider } from '@/lib/i18n';
+import { IncomingFriendCall } from '@/components/IncomingFriendCall';
 import { registerForPushNotifications } from '@/lib/notifications';
 
 export { ErrorBoundary } from 'expo-router';
@@ -172,29 +173,33 @@ function AuthGate() {
   }
 
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: colors.bg },
-        headerTintColor: colors.text,
-        contentStyle: { backgroundColor: colors.bg },
-        headerShadowVisible: false,
-        headerTitleStyle: { fontFamily: 'InstrumentSans_600SemiBold' },
-      }}
-    >
-      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-      <Stack.Screen name="onboarding" options={{ headerShown: false, headerBackVisible: false }} />
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="chat/[conversationId]" options={{ headerShown: false }} />
-      <Stack.Screen name="edit-profile" options={{ headerShown: false }} />
-      <Stack.Screen name="shop" options={{ headerShown: false }} />
-      <Stack.Screen name="settings" options={{ headerShown: false }} />
-      <Stack.Screen name="admin" options={{ headerShown: false }} />
-      <Stack.Screen name="legal/[doc]" options={{ headerShown: false }} />
-      <Stack.Screen
-        name="call/[callSessionId]"
-        options={{ headerShown: false, presentation: 'fullScreenModal' }}
-      />
-      <Stack.Screen name="+not-found" />
-    </Stack>
+    <>
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.bg },
+          headerTintColor: colors.text,
+          contentStyle: { backgroundColor: colors.bg },
+          headerShadowVisible: false,
+          headerTitleStyle: { fontFamily: 'InstrumentSans_600SemiBold' },
+        }}
+      >
+        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+        <Stack.Screen name="onboarding" options={{ headerShown: false, headerBackVisible: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="chat/[conversationId]" options={{ headerShown: false }} />
+        <Stack.Screen name="user/[userId]" options={{ headerShown: false }} />
+        <Stack.Screen name="edit-profile" options={{ headerShown: false }} />
+        <Stack.Screen name="shop" options={{ headerShown: false }} />
+        <Stack.Screen name="settings" options={{ headerShown: false }} />
+        <Stack.Screen name="admin" options={{ headerShown: false }} />
+        <Stack.Screen name="legal/[doc]" options={{ headerShown: false }} />
+        <Stack.Screen
+          name="call/[callSessionId]"
+          options={{ headerShown: false, presentation: 'fullScreenModal' }}
+        />
+        <Stack.Screen name="+not-found" />
+      </Stack>
+      {isAuthenticated && me?.profile ? <IncomingFriendCall /> : null}
+    </>
   );
 }

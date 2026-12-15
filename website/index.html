@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zing — Live 1-on-1 Video Chat</title>
+  <meta name="description" content="Instant 1-on-1 live video chat. Meet new people face to face from around the world." />
+  <link rel="icon" href="./assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="container header-inner">
+      <a href="./index.html" class="brand">
+        <img src="./assets/zing-logo.png" alt="Zing" />
+        Zing
+      </a>
+      <nav class="nav">
+        <a href="#features">Features</a>
+        <a href="#screens">Screens</a>
+        <a href="#pricing">Coins</a>
+        <a href="./support.html">Support</a>
+        <a href="./privacy.html">Privacy Policy</a>
+      </nav>
+      <div class="header-actions">
+        <a href="#download" class="btn btn-primary btn-sm">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container hero hero-grid">
+      <div>
+        <h1 id="heroTitle">Meet new people face to face in live video chat.</h1>
+        <p class="lead" id="heroSubtitle">
+          Start a 1-on-1 video match in one tap. If the conversation isn't for you, swipe to move on to the next person.
+        </p>
+
+        <div class="cta-row" id="download">
+          <a id="iosLink" href="https://apps.apple.com" target="_blank" rel="noopener" class="btn btn-primary">Download on App Store</a>
+          <a id="androidLink" href="https://play.google.com" target="_blank" rel="noopener" class="btn btn-outline">Get it on Google Play</a>
+        </div>
+
+        <div class="facts">
+          <div><strong>18+</strong>Adult community</div>
+          <div><strong>Filters</strong>Gender, region, language</div>
+          <div><strong>100 coins</strong>Starter balance</div>
+        </div>
+      </div>
+
+      <div class="phone">
+        <img src="./assets/home_video_discovery.png" alt="Zing live video discovery screen" />
+      </div>
+    </div>
+
+    <section id="features" class="alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Features</span>
+          <h2>Built for direct, real-time conversation</h2>
+          <p>No endless feeds. Open Zing and connect 1-on-1 over live video.</p>
+        </div>
+        <div class="features">
+          <div class="feature">
+            <h3>1-on-1 live video</h3>
+            <p>Real-time peer-to-peer video calls powered by WebRTC. Connect as soon as a match is found.</p>
+          </div>
+          <div class="feature">
+            <h3>Swipe to next</h3>
+            <p>Not feeling the match? Swipe across the screen to move directly to the next person.</p>
+          </div>
+          <div class="feature">
+            <h3>Match filters</h3>
+            <p>Narrow your search by gender, region, or language. Filtered searches use a flat 10-coin fee.</p>
+          </div>
+          <div class="feature">
+            <h3>Friends & messaging</h3>
+            <p>Add people you enjoyed talking to, send messages and photos, and call again anytime.</p>
+          </div>
+          <div class="feature">
+            <h3>18+ moderation</h3>
+            <p>In-app reporting and blocking tools backed by active community moderation.</p>
+          </div>
+          <div class="feature">
+            <h3>Push notifications</h3>
+            <p>Get notified for new matches, messages, and incoming calls, with full control in Settings.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="screens">
+      <div class="container screens">
+        <div>
+          <div class="section-head" style="margin-bottom: 28px;">
+            <span class="kicker">Screens</span>
+            <h2>Inside the app</h2>
+          </div>
+          <div class="screen-list" id="screenList">
+            <button class="screen-item active" data-img="./assets/home_video_discovery.png">
+              <strong>Live video discovery</strong><span>Start matching and adjust filters in one tap.</span>
+            </button>
+            <button class="screen-item" data-img="./assets/messages.png">
+              <strong>Messages</strong><span>See online friends and continue your chats.</span>
+            </button>
+            <button class="screen-item" data-img="./assets/direct_message_sofia.png">
+              <strong>Direct chat</strong><span>Switch from text chat to a live video call.</span>
+            </button>
+            <button class="screen-item" data-img="./assets/coin_store.png">
+              <strong>Coin store</strong><span>Simple coin packs via Apple and Google in-app purchases.</span>
+            </button>
+            <button class="screen-item" data-img="./assets/profile.png">
+              <strong>Profile & settings</strong><span>Manage your bio, interests, privacy, and alerts.</span>
+            </button>
+          </div>
+        </div>
+        <div class="screen-frame">
+          <img id="screenImg" src="./assets/home_video_discovery.png" alt="Zing app screen" />
+        </div>
+      </div>
+    </section>
+
+    <section id="pricing" class="alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">Coin packs</span>
+          <h2>Simple pricing</h2>
+          <p>Filtered searches cost 10 coins. Prices are localized in your local currency on the App Store and Google Play.</p>
+        </div>
+        <div class="packs" id="packGrid"></div>
+        <p class="note">USD reference prices shown. Final pricing is handled by Apple App Store and Google Play.</p>
+      </div>
+    </section>
+
+    <section id="faq">
+      <div class="container">
+        <div class="section-head">
+          <span class="kicker">FAQ</span>
+          <h2>Common questions</h2>
+        </div>
+        <div class="faq">
+          <details open>
+            <summary>Is Zing free to use?</summary>
+            <p>Yes. Downloading Zing and matching without filters is free, and new accounts start with 100 coins.</p>
+          </details>
+          <details>
+            <summary>What are coins used for?</summary>
+            <p>Coins are used when you apply gender, region, or language filters to your live video search (10 coins per filtered search).</p>
+          </details>
+          <details>
+            <summary>How do I report or block someone?</summary>
+            <p>You can report or block any user directly from a call, chat, or profile screen. Our team reviews reports and restricts accounts that violate community guidelines.</p>
+          </details>
+          <details>
+            <summary>How can I delete my account or get support?</summary>
+            <p>You can delete your account in Settings → Account & Security inside the app, or reach us via our <a href="./support.html">Support page</a>.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <span>© 2026 Zing (Eyvaz Co.)</span>
+      <nav>
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="./support.html">Support</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>

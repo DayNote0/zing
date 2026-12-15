@@ -2,6 +2,7 @@ import { getAuthUserId } from '@convex-dev/auth/server';
 import { v } from 'convex/values';
 import { internal } from './_generated/api';
 import { mutation, query } from './_generated/server';
+import { isRandomVideoMatchEnabled } from './appSettings';
 import {
   areBlocked,
   assertNotBanned,
@@ -68,6 +69,9 @@ export const enqueue = mutation({
   },
   handler: async (ctx, args) => {
     const userId = await assertNotBanned(ctx);
+    if (!(await isRandomVideoMatchEnabled(ctx))) {
+      throw new Error('Random video matching is currently disabled');
+    }
     const profile = await getProfileByUserId(ctx, userId);
     if (!profile) throw new Error('Create your profile first');
 

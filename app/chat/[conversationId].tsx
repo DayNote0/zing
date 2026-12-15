@@ -36,9 +36,30 @@ export default function ChatScreen() {
   const generateUploadUrl = useMutation(api.messages.generateImageUploadUrl);
   const sendImage = useMutation(api.messages.sendImage);
   const markRead = useMutation(api.messages.markRead);
+  const startFriendCall = useMutation(api.calls.startFriendCall);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  const [calling, setCalling] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+
+  const onCall = async (mode: 'video' | 'audio') => {
+    if (!peer?.userId || peer.isSupport || calling) return;
+    setCalling(true);
+    try {
+      const callSessionId = await startFriendCall({
+        friendUserId: peer.userId,
+        mode,
+      });
+      router.push(`/call/${callSessionId}`);
+    } catch (e: unknown) {
+      Alert.alert(
+        t('chat.callFailed'),
+        e instanceof Error ? e.message : t('common.tryAgain'),
+      );
+    } finally {
+      setCalling(false);
+    }
+  };
 
   useEffect(() => {
     void markRead({ conversationId: id });
@@ -104,15 +125,48 @@ export default function ChatScreen() {
         <Pressable onPress={() => router.back()} style={styles.backBtn} hitSlop={8}>
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
-        <Avatar name={peer?.displayName ?? 'Chat'} uri={peer?.avatarUrl} size={40} online={peer?.online} />
-        <View style={styles.headerText}>
-          <Text style={styles.headerName} numberOfLines={1}>
-            {peer?.displayName ?? 'Chat'}
-          </Text>
-          <Text style={styles.headerStatus}>
-            {peer?.online ? t('chat.online') : t('chat.offline')}
-          </Text>
-        </View>
+        <Pressable
+          style={styles.headerIdentity}
+          disabled={!peer?.userId || peer.isSupport}
+          onPress={() => {
+            if (!peer?.userId || peer.isSupport) return;
+            router.push(`/user/${peer.userId}`);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={t('user.title')}
+        >
+          <Avatar name={peer?.displayName ?? 'Chat'} uri={peer?.avatarUrl} size={40} online={peer?.online} />
+          <View style={styles.headerText}>
+            <Text style={styles.headerName} numberOfLines={1}>
+              {peer?.displayName ?? 'Chat'}
+            </Text>
+            <Text style={styles.headerStatus}>
+              {peer?.online ? t('chat.online') : t('chat.offline')}
+            </Text>
+          </View>
+        </Pressable>
+        {!peer?.isSupport && peer?.userId ? (
+          <>
+            <Pressable
+              onPress={() => void onCall('audio')}
+              disabled={calling}
+              style={[styles.callBtn, calling && { opacity: 0.45 }]}
+              hitSlop={6}
+              accessibilityLabel={t('chat.voiceCall')}
+            >
+              <Ionicons name="call" size={18} color={colors.text} />
+            </Pressable>
+            <Pressable
+              onPress={() => void onCall('video')}
+              disabled={calling}
+              style={[styles.videoCallBtn, calling && { opacity: 0.45 }]}
+              hitSlop={6}
+              accessibilityLabel={t('chat.videoCall')}
+            >
+              <Ionicons name="videocam" size={18} color={colors.onPrimary} />
+            </Pressable>
+          </>
+        ) : null}
         <Pressable
           onPress={() => setReportOpen(true)}
           style={styles.backBtn}
@@ -197,7 +251,30 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerText: { flex: 1 },
+  callBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#EEEEEE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  videoCallBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerIdentity: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minWidth: 0,
+  },
+  headerText: { flex: 1, minWidth: 0 },
   headerName: {
     fontFamily: fonts.title,
     fontSize: 16,

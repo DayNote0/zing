@@ -65,6 +65,8 @@ export default function CallScreen() {
   const enqueue = useMutation(api.match.enqueue);
   const leaveQueue = useMutation(api.match.leaveQueue);
   const blockUser = useMutation(api.profiles.blockUser);
+  const acceptCall = useMutation(api.calls.acceptCall);
+  const acceptedRef = useRef(false);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const intentionalLeave = useRef(false);
@@ -89,6 +91,16 @@ export default function CallScreen() {
       : undefined);
 
   const isMatchCall = !!resolvedMatchId || session?.kind === 'match';
+
+  useEffect(() => {
+    if (!session || acceptedRef.current) return;
+    if (session.kind !== 'friend' || session.status !== 'ringing') return;
+    if (session.initiatorId === session.me) return;
+    acceptedRef.current = true;
+    void acceptCall({ callSessionId: id }).catch(() => {
+      acceptedRef.current = false;
+    });
+  }, [session, acceptCall, id]);
 
   const translateY = useSharedValue(0);
   const dismissProgress = useSharedValue(0);
